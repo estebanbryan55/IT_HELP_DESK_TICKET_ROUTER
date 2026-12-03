@@ -1,0 +1,8 @@
+# Week 18 demo step 5   2026-12-02T10:23:26+08:00
+$ bash tools/demo-access-check.sh VPN   (after a requester submitted 'VPN disconnects in Lab 2')
+
+> GET /tickets/34 as employee@example.test (the ticket belongs to student@example.test)
+HTTP/1.1 404 Not Found
+X-Correlation-Id: 3f345e39-f584-416c-89a8-4258081ca09f
+{"message":"Resource not found."}
+

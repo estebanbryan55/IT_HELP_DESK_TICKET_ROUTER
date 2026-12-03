@@ -1,4 +1,4 @@
-# Week 17 Handover and Maintenance Plan (Topic 5)
+# Handover and Maintenance Plan (final, Week 18)
 
 This document is for an **authorised maintainer** taking over the IT Help Desk Ticket Router after the course. It is a handover of a prototype, not an authorisation to run it in production. See the conditional handover statement at the end.
 

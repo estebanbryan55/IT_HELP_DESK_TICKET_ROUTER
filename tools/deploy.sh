@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Week 17 repeatable release procedure (Topic 4). One command instead of
+# Week 18 repeatable release procedure (Topic 4). One command instead of
 # undocumented manual steps. Lab version for one machine; the same steps map to
 # a CI job on a real server (see docs/deployment-evaluation.md).
 #
@@ -18,7 +18,7 @@ set -uo pipefail
 RELEASE="${1:?usage: deploy.sh <release-label> [--skip-tests]}"
 SKIP_TESTS="${2:-}"
 cd "$(dirname "$0")/../backend"
-BASE="${DEPLOY_HEALTH_URL:-http://127.0.0.1:8017/api/v1/health}"
+BASE="${DEPLOY_HEALTH_URL:-http://127.0.0.1:8018/api/v1/health}"
 LOG="storage/logs/deploy.log"
 mkdir -p storage/backups
 say() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }

@@ -1,0 +1,27 @@
+=== Demo preflight   2026-12-02T10:23:10+08:00
+--- Tools
+PASS  PHP 8.4 available (8.4.14)
+PASS  Node available (v24.12.0)
+PASS  Flutter release build present (frontend/build/web/main.dart.js)
+PASS  Build points at the demo API (:8018)
+--- Services
+PASS  API liveness 200
+PASS  Readiness ok
+PASS  Release label 2026.12.08-final
+PASS  Scheduler heartbeat ok
+PASS  Web app served on :5018
+--- Accounts (lab password from the README)
+PASS  Login student@example.test
+PASS  Login employee@example.test
+PASS  Login agent.network@example.test
+PASS  Login supervisor@example.test
+--- Demo starting state (php artisan helpdesk:demo-reset)
+PASS  More than one page of tickets (33)
+PASS  Wi-Fi ticket escalated
+PASS  Printer ticket waiting for confirmation
+PASS  Dead letter ready for the supervisor
+--- Fallback (if the live demo fails)
+PASS  Fallback walkthrough (evidence/demo-fallback/index.html)
+PASS  Fallback screenshots (>= 10)
+PASS  Evidence map present
+=== 0 failure(s)

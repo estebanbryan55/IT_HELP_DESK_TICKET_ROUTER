@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: IT Help Desk Ticket Router API
-  version: 2026.12.01-w17
+  version: 2026.12.08-final
   summary: Ticket submission, rule-based routing, SLA escalation and notification handling for one help desk office.
   description: |
     Backend API of PFEBSIT 002 Project 16 (Weeks 13–18). Coursework prototype with
@@ -29,8 +29,8 @@ info:
 servers:
   - url: https://helpdesk-api.example.test/api/v1
     description: Pilot / production target (HTTPS required)
-  - url: http://127.0.0.1:8017/api/v1
-    description: Week 17 lab (local only, REQUIRE_HTTPS=false)
+  - url: http://127.0.0.1:8018/api/v1
+    description: Week 18 lab (local only, REQUIRE_HTTPS=false)
 tags:
   - name: Health
     description: Liveness and readiness probes for monitors and load balancers

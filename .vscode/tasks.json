@@ -1,0 +1,124 @@
+{
+  // Week 18 final demonstration tasks.
+  //   Ctrl+Shift+B  ->  "Start Final Demo" (reset data, API, scheduler, web app, preflight, open browser)
+  //   Terminal > Run Task...  ->  any single task below
+  // Stop everything: Terminal > Terminate Task... > Terminate All Tasks
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start Final Demo",
+      "dependsOrder": "sequence",
+      "dependsOn": ["1 Reset demo data", "Servers", "5 Preflight check", "6 Open in browser"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Servers",
+      "dependsOn": ["2 API (port 8018)", "3 Scheduler", "4 Web app (port 5018)"],
+      "problemMatcher": []
+    },
+    {
+      "label": "1 Reset demo data",
+      "type": "shell",
+      "command": "php artisan helpdesk:demo-reset",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "presentation": { "panel": "dedicated", "reveal": "always" },
+      "problemMatcher": []
+    },
+    {
+      "label": "2 API (port 8018)",
+      "type": "shell",
+      "command": "php artisan serve --port=8018",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "demo" },
+      "problemMatcher": {
+        "owner": "laravel",
+        "pattern": { "regexp": "^(__never_matches__):(.*)$", "file": 1, "message": 2 },
+        "background": { "activeBegins": true, "beginsPattern": "Starting Laravel development server|Server running", "endsPattern": "Server running|Press Ctrl\\+C" }
+      }
+    },
+    {
+      "label": "3 Scheduler",
+      "type": "shell",
+      "command": "php artisan schedule:work",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "demo" },
+      "problemMatcher": {
+        "owner": "scheduler",
+        "pattern": { "regexp": "^(__never_matches__):(.*)$", "file": 1, "message": 2 },
+        "background": { "activeBegins": true, "beginsPattern": "Running scheduled tasks|schedule", "endsPattern": "Running scheduled tasks|Press Ctrl\\+C" }
+      }
+    },
+    {
+      "label": "4 Web app (port 5018)",
+      "type": "shell",
+      "command": "node tools/serve-web.mjs 5018",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "demo" },
+      "problemMatcher": {
+        "owner": "web",
+        "pattern": { "regexp": "^(__never_matches__):(.*)$", "file": 1, "message": 2 },
+        "background": { "activeBegins": true, "beginsPattern": "Flutter Web", "endsPattern": "Flutter Web on" }
+      }
+    },
+    {
+      "label": "5 Preflight check",
+      "type": "process",
+      "command": "C:\\Program Files\\Git\\bin\\bash.exe",
+      "args": ["tools/demo-preflight.sh"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "panel": "dedicated", "reveal": "always", "focus": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "6 Open in browser",
+      "type": "shell",
+      "command": "Start-Process http://localhost:5018",
+      "options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] } },
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Demo step 5: access check (404)",
+      "type": "process",
+      "command": "C:\\Program Files\\Git\\bin\\bash.exe",
+      "args": ["tools/demo-access-check.sh", "VPN"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "panel": "dedicated", "reveal": "always" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rebuild web app (flutter build web)",
+      "type": "shell",
+      "command": "flutter build web --release --dart-define=API_BASE_URL=http://127.0.0.1:8018/api/v1",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run backend tests",
+      "type": "shell",
+      "command": "php artisan test",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run Flutter tests",
+      "type": "shell",
+      "command": "flutter test",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Open fallback walkthrough",
+      "type": "shell",
+      "command": "Start-Process '${workspaceFolder}\\evidence\\demo-fallback\\index.html'",
+      "options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] } },
+      "problemMatcher": []
+    }
+  ]
+}

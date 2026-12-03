@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Week 17 secret and hardening-configuration scan.
+# Week 18 secret and hardening-configuration scan.
 #   bash tools/secret-scan.sh > evidence/09-secret-and-config-scan.txt
 set -u
 cd "$(dirname "$0")/.."
@@ -8,8 +8,8 @@ EXCLUDE=(--exclude-dir=vendor --exclude-dir=node_modules --exclude-dir=build --e
          --exclude='01b-baseline-phpunit-raw.txt')
 ENV=backend/.env
 
-echo "# Week 17 secret and configuration scan $(date -Iseconds)"
-echo "# Scope: week17/ (backend, frontend, tools, docs, evidence), excluding vendor/, build/, .dart_tool/,"
+echo "# Week 18 secret and configuration scan $(date -Iseconds)"
+echo "# Scope: week18/ (backend, frontend, tools, docs, evidence), excluding vendor/, build/, .dart_tool/,"
 echo "# storage/, the git-ignored backend/.env, database/*.sqlite, lock files"
 echo
 

@@ -1,5 +1,5 @@
-// Week 17 UI evidence for the UAT fixes: paging ("Load more"), search, and the
-// requester's "Overdue" wording. Real Flutter build (:5017) + real API (:8017).
+// Week 18 UI evidence for the UAT fixes: paging ("Load more"), search, and the
+// requester's "Overdue" wording. Real Flutter build (:5018) + real API (:8018).
 //   node tools/capture-screens.mjs
 import { spawn, execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { launch, sleep } from './cdp.mjs';
 const backend = fileURLToPath(new URL('../backend/', import.meta.url));
 const out = fileURLToPath(new URL('../evidence/screenshots/', import.meta.url));
 mkdirSync(out, { recursive: true });
-const WEB = 'http://localhost:5017/';
+const WEB = 'http://localhost:5018/';
 const PASSWORD = 'Demo-Pass-2026!'; // seeded lab-only demo password
 
 function stopPort(port) {
@@ -23,8 +23,8 @@ artisan('migrate:fresh --seed --force');
 artisan('helpdesk:seed-workload --requesters=2 --tickets=30');
 execSync(`php -r "$d=new PDO('sqlite:database/database.sqlite'); $d->exec(\\"update tickets set created_at=datetime('now','-5 hours'), sla_due_at=datetime('now','-1 hours') where id=1\\");"`, { cwd: backend });
 artisan('helpdesk:run-job sla-scan');
-stopPort(8017);
-spawn('php', ['-d', 'zend_extension=opcache', '-d', 'opcache.enable_cli=1', '-S', '127.0.0.1:8017',
+stopPort(8018);
+spawn('php', ['-d', 'zend_extension=opcache', '-d', 'opcache.enable_cli=1', '-S', '127.0.0.1:8018',
   '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'], { cwd: `${backend}public`, stdio: 'ignore', detached: true }).unref();
 await sleep(1500);
 
@@ -75,4 +75,4 @@ try {
 } finally {
   await p.close();
 }
-console.log('done; API left running on :8017');
+console.log('done; API left running on :8018');

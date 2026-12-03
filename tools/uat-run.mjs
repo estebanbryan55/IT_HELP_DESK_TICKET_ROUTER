@@ -1,11 +1,11 @@
-// Week 17 UAT dry run: executes the 12 UAT scenario cards (docs/uat-scenarios.md)
+// Week 18 UAT dry run: executes the 12 UAT scenario cards (docs/uat-scenarios.md)
 // in the real Flutter Web build (headless Edge) against the real API, and
 // verifies each outcome through the API/database. Produces a pass/fail record
 // with one screenshot per scenario. This is the facilitator's DRY RUN before
 // (and the retest after) the stakeholder session; it does not replace testers.
 //
 //   node tools/uat-run.mjs <label>          e.g. before-fixes | retest
-// Expects the web build on :5017 (node tools/serve-web.mjs 5017).
+// Expects the web build on :5018 (node tools/serve-web.mjs 5018).
 import { spawn, execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +16,8 @@ const backend = fileURLToPath(new URL('../backend/', import.meta.url));
 const tools = fileURLToPath(new URL('./', import.meta.url));
 const outDir = fileURLToPath(new URL(`../evidence/uat/${LABEL}/`, import.meta.url));
 mkdirSync(outDir, { recursive: true });
-const API = 'http://127.0.0.1:8017/api/v1';
-const WEB = 'http://localhost:5017/';
+const API = 'http://127.0.0.1:8018/api/v1';
+const WEB = 'http://localhost:5018/';
 const PASSWORD = 'Demo-Pass-2026!'; // shared lab password of the fictional seed accounts
 
 // ---- environment helpers ---------------------------------------------------------
@@ -28,14 +28,14 @@ function stopPort(port) {
   execSync('powershell -NoProfile -Command "Start-Sleep -Milliseconds 500"');
 }
 async function startApi({ outage = false } = {}) {
-  stopPort(8017);
+  stopPort(8018);
   const env = { ...process.env };
   if (outage) env.DB_DATABASE = `${backend}storage/does-not-exist/missing.sqlite`;
-  spawn('php', ['-d', 'zend_extension=opcache', '-d', 'opcache.enable_cli=1', '-S', '127.0.0.1:8017',
+  spawn('php', ['-d', 'zend_extension=opcache', '-d', 'opcache.enable_cli=1', '-S', '127.0.0.1:8018',
     '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'],
   { cwd: `${backend}public`, env, stdio: 'ignore', detached: true }).unref();
   for (let i = 0; i < 50; i++) {
-    try { await fetch('http://127.0.0.1:8017/up'); return; } catch { await sleep(200); }
+    try { await fetch('http://127.0.0.1:8018/up'); return; } catch { await sleep(200); }
   }
   throw new Error('API did not start');
 }
@@ -357,8 +357,8 @@ try {
 async function send(method, params) { return p.send(method, params); }
 
 const passed = results.filter((r) => r.status.startsWith('Pass')).length;
-writeFileSync(`${outDir}../${LABEL}-results.json`, JSON.stringify({ label: LABEL, release: '2026.12.01-w17', at: new Date().toISOString(), passed, total: results.length, results }, null, 2));
-const md = [`# UAT dry run: ${LABEL}`, '', `Release 2026.12.01-w17 · ${new Date().toISOString()} · ${passed}/${results.length} passed`, '',
+writeFileSync(`${outDir}../${LABEL}-results.json`, JSON.stringify({ label: LABEL, release: '2026.12.08-final', at: new Date().toISOString(), passed, total: results.length, results }, null, 2));
+const md = [`# UAT dry run: ${LABEL}`, '', `Release 2026.12.08-final · ${new Date().toISOString()} · ${passed}/${results.length} passed`, '',
   '| ID | Scenario | Role | Criterion | Result | Actual | Interactions | Seconds |', '|---|---|---|---|---|---|---|---|',
   ...results.map((r) => `| ${r.id} | ${r.title} | ${r.role} | ${r.criterion} | **${r.status}** | ${r.actual.replace(/\|/g, '/')} | ${r.interactions} | ${r.seconds} |`)].join('\n');
 writeFileSync(`${outDir}../${LABEL}-results.md`, md + '\n');

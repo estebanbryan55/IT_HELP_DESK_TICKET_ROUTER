@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Week 17 workload driver (Node 18+, no dependencies).
+// Week 18 workload driver (Node 18+, no dependencies).
 //
-//   node tools/load-test.mjs --base http://127.0.0.1:8017/api/v1 --env A \
+//   node tools/load-test.mjs --base http://127.0.0.1:8018/api/v1 --env A \
 //        --models baseline,ordinary,peak,spike --out ../evidence/perf-envA.json
 //
 // Virtual users (VUs) sign in once with the fictional seeded accounts
@@ -21,7 +21,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
   if (a.startsWith('--')) acc.push([a.slice(2), all[i + 1]?.startsWith('--') ? 'true' : all[i + 1]]);
   return acc;
 }, []));
-const BASE = args.base ?? 'http://127.0.0.1:8017/api/v1';
+const BASE = args.base ?? 'http://127.0.0.1:8018/api/v1';
 const ENV = args.env ?? 'A';
 const PASSWORD = 'Demo-Pass-2026!'; // shared lab password of the fictional seed accounts
 const SCALE = Number(args.scale ?? 1); // shorten every phase for a smoke run (e.g. 0.1)

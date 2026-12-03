@@ -1,0 +1,110 @@
+{
+  "at": "2026-12-02T02:19:51.282Z",
+  "total_seconds": 161,
+  "steps": [
+    {
+      "n": 1,
+      "title": "Environment check: readiness and release",
+      "say": "Health is ok, release 2026.12.08-final, scheduler running: the system I demo is the one in the portfolio.",
+      "file": "01.jpg",
+      "at": 2,
+      "seconds": 2.9
+    },
+    {
+      "n": 2,
+      "title": "Requester signs in",
+      "say": "Sam, a student, sees only their own tickets. The token lives in memory only.",
+      "file": "02.jpg",
+      "at": 5,
+      "seconds": 16
+    },
+    {
+      "n": 3,
+      "title": "Submit a ticket with validation",
+      "say": "Client validation first; the server validates again. One Idempotency-Key per form prevents duplicates.",
+      "file": "03.jpg",
+      "at": 21,
+      "seconds": 11.5
+    },
+    {
+      "n": 4,
+      "title": "Rule-based routing happened in the same request",
+      "say": "The ticket already has a reference and Nico, the network specialist with the lowest load.",
+      "file": "04.jpg",
+      "at": 32,
+      "seconds": 5.8
+    },
+    {
+      "n": 5,
+      "title": "Access control (API): another requester gets 404",
+      "say": "Not 403: an unseen ticket looks exactly like a missing one, so ids cannot be probed (Week 15 DEF-01).",
+      "file": "05.jpg",
+      "at": 38,
+      "seconds": 3.1
+    },
+    {
+      "n": 6,
+      "title": "Agent works and resolves the ticket",
+      "say": "Nico starts work and resolves with a note; the requester is notified through the outbox.",
+      "file": "06.jpg",
+      "at": 41,
+      "seconds": 33.2
+    },
+    {
+      "n": 7,
+      "title": "Requester confirms: ticket closed, full history",
+      "say": "Erin confirms the printer fix; the history is the audit trail (append-only ticket_events).",
+      "file": "07.jpg",
+      "at": 75,
+      "seconds": 22
+    },
+    {
+      "n": 8,
+      "title": "Automation: SLA breach escalated",
+      "say": "The SLA monitor escalated the overdue Wi-Fi ticket and notified the supervisor; found with search.",
+      "file": "08.jpg",
+      "at": 97,
+      "seconds": 23.3
+    },
+    {
+      "n": 9,
+      "title": "Operations: readiness, metrics, jobs, dead letter",
+      "say": "Every alert has an owner. This notification was rejected permanently, so a person must decide.",
+      "file": "09.jpg",
+      "at": 120,
+      "seconds": 10.5
+    },
+    {
+      "n": 10,
+      "title": "Manual handling: supervisor retries",
+      "say": "Retry gives a fresh, bounded budget (4 attempts with backoff); the action is recorded.",
+      "file": "10.jpg",
+      "at": 130,
+      "seconds": 5.1
+    },
+    {
+      "n": 11,
+      "title": "Prepared failure: database outage",
+      "say": "I stop the database. Users see a plain message with a reference; readiness says degraded, liveness stays up.",
+      "file": "11.jpg",
+      "at": 135,
+      "seconds": 12.7
+    },
+    {
+      "n": 12,
+      "title": "Recovery without signing in again",
+      "say": "Database back; Try again recovers. Nothing was lost; no secrets appeared in any error.",
+      "file": "12.jpg",
+      "at": 148,
+      "seconds": 10.3
+    },
+    {
+      "n": 13,
+      "title": "Logs: one correlation id across the system",
+      "say": "The same id is in the response header, laravel.log, ticket_events and the outbox row: I can trace any complaint.",
+      "file": "13.jpg",
+      "at": 158,
+      "seconds": 2.1
+    }
+  ]
+}

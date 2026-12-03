@@ -38,9 +38,9 @@ tools/              evidence and operations scripts (Node, Bash, Python, PHP)
 |---|---|
 | Backend tests | `cd backend && php artisan test` (stop environment B first: cached config) |
 | Flutter analysis and tests | `cd frontend && flutter analyze && flutter test` |
-| API contract (API running on :8017) | `python tools/openapi-check.py` |
-| UAT smoke for UI changes | `node tools/uat-run.mjs smoke` (web build served on :5017) |
-| Performance smoke for query or job changes | `bash tools/env-b.sh start 4 && bash tools/perf-run.sh smoke http://127.0.0.1:8027/api/v1 peak` |
+| API contract (API running on :8018) | `python tools/openapi-check.py` |
+| UAT smoke for UI changes | `node tools/uat-run.mjs smoke` (web build served on :5018) |
+| Performance smoke for query or job changes | `bash tools/env-b.sh start 4 && bash tools/perf-run.sh smoke http://127.0.0.1:8028/api/v1 peak` |
 | Secrets | `bash tools/secret-scan.sh` |
 
 Commit messages: `area: what changed and why` (e.g. `tickets: add q search inside role scope (UAT-F02)`). Reference the finding or issue id.

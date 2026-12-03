@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Week 16 environment B ("staging-like") on one Windows lab machine (Git Bash).
 #
-#   bash tools/env-b.sh start [workers]   # default 4 workers on :8131.. behind the proxy on :8027
+#   bash tools/env-b.sh start [workers]   # default 4 workers on :8131.. behind the proxy on :8028
 #   bash tools/env-b.sh stop
 #
 # Differences from environment A (php artisan serve on :8016):
@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../backend"
 ACTION="${1:-start}"
 WORKERS="${2:-4}"
-LB_PORT=8027
+LB_PORT=8028
 FIRST=8131
 SERVER_PHP="vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
 PIDS=../tools/.env-b.pids

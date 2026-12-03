@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Help Desk Demo Fallback</title>
+<style>body{font:15px 'Segoe UI',Arial;margin:0;background:#f5f7fa;color:#222}header{background:#1b5e9a;color:#fff;padding:18px 24px}
+section{max-width:1200px;margin:24px auto;background:#fff;border-radius:10px;box-shadow:0 1px 4px #0002;padding:18px 22px}
+h2{margin:0 0 6px;color:#1b5e9a}p{margin:4px 0 12px}img{width:100%;border:1px solid #ddd;border-radius:6px}.say{color:#555;font-style:italic}</style>
+<header><h1 style="margin:0">IT Help Desk Ticket Router: final demo fallback walkthrough</h1>
+<p style="margin:6px 0 0">Recorded 2026-12-02 02:19 UTC from the real build (release 2026.12.08-final), fictional data. Use only if the live demo cannot run.</p></header>
+<section><h2>1. Environment check: readiness and release</h2><p class="say">Health is ok, release 2026.12.08-final, scheduler running: the system I demo is the one in the portfolio.</p><img src="01.jpg" alt="Environment check: readiness and release"></section>
+<section><h2>2. Requester signs in</h2><p class="say">Sam, a student, sees only their own tickets. The token lives in memory only.</p><img src="02.jpg" alt="Requester signs in"></section>
+<section><h2>3. Submit a ticket with validation</h2><p class="say">Client validation first; the server validates again. One Idempotency-Key per form prevents duplicates.</p><img src="03.jpg" alt="Submit a ticket with validation"></section>
+<section><h2>4. Rule-based routing happened in the same request</h2><p class="say">The ticket already has a reference and Nico, the network specialist with the lowest load.</p><img src="04.jpg" alt="Rule-based routing happened in the same request"></section>
+<section><h2>5. Access control (API): another requester gets 404</h2><p class="say">Not 403: an unseen ticket looks exactly like a missing one, so ids cannot be probed (Week 15 DEF-01).</p><img src="05.jpg" alt="Access control (API): another requester gets 404"></section>
+<section><h2>6. Agent works and resolves the ticket</h2><p class="say">Nico starts work and resolves with a note; the requester is notified through the outbox.</p><img src="06.jpg" alt="Agent works and resolves the ticket"></section>
+<section><h2>7. Requester confirms: ticket closed, full history</h2><p class="say">Erin confirms the printer fix; the history is the audit trail (append-only ticket_events).</p><img src="07.jpg" alt="Requester confirms: ticket closed, full history"></section>
+<section><h2>8. Automation: SLA breach escalated</h2><p class="say">The SLA monitor escalated the overdue Wi-Fi ticket and notified the supervisor; found with search.</p><img src="08.jpg" alt="Automation: SLA breach escalated"></section>
+<section><h2>9. Operations: readiness, metrics, jobs, dead letter</h2><p class="say">Every alert has an owner. This notification was rejected permanently, so a person must decide.</p><img src="09.jpg" alt="Operations: readiness, metrics, jobs, dead letter"></section>
+<section><h2>10. Manual handling: supervisor retries</h2><p class="say">Retry gives a fresh, bounded budget (4 attempts with backoff); the action is recorded.</p><img src="10.jpg" alt="Manual handling: supervisor retries"></section>
+<section><h2>11. Prepared failure: database outage</h2><p class="say">I stop the database. Users see a plain message with a reference; readiness says degraded, liveness stays up.</p><img src="11.jpg" alt="Prepared failure: database outage"></section>
+<section><h2>12. Recovery without signing in again</h2><p class="say">Database back; Try again recovers. Nothing was lost; no secrets appeared in any error.</p><img src="12.jpg" alt="Recovery without signing in again"></section>
+<section><h2>13. Logs: one correlation id across the system</h2><p class="say">The same id is in the response header, laravel.log, ticket_events and the outbox row: I can trace any complaint.</p><img src="13.jpg" alt="Logs: one correlation id across the system"></section>

@@ -1,4 +1,4 @@
-"""Week 17: checks docs/openapi.yaml against the real API.
+"""Week 18: checks docs/openapi.yaml against the real API.
 
   1. Lint      - OpenAPI 3.1 structure: unique operationIds, responses, tags,
                  every $ref resolves, path parameters declared.
@@ -8,7 +8,7 @@
                  operation, success and error cases); the status code must be
                  documented and the body must validate against its schema.
 
-    python tools/openapi-check.py [--base http://127.0.0.1:8017/api/v1]
+    python tools/openapi-check.py [--base http://127.0.0.1:8018/api/v1]
 Exit code 1 if any check fails. Tokens and secrets are never printed.
 """
 import hashlib
@@ -27,7 +27,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = yaml.safe_load((ROOT / 'docs' / 'openapi.yaml').read_text(encoding='utf8'))
-BASE = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else 'http://127.0.0.1:8017/api/v1'
+BASE = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else 'http://127.0.0.1:8018/api/v1'
 PASSWORD = 'Demo-Pass-2026!'  # lab password of the fictional seed accounts
 failures = []
 
