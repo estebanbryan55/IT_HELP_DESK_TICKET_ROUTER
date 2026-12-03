@@ -1,0 +1,59 @@
+=== Week 16 controlled failure: notification relay   2026-12-02T08:05:55+08:00
+  relay mode -> ok
+  dispatch-notifications ok in 19 ms {"processed":0,"sent":0,"retried":0,"dead_lettered":0,"recovered":0,"batches":1}
+  outbox: {"sent":4}
+
+--- N1 relay down (503). A requester submits a ticket.
+  relay mode -> down
+  POST /tickets -> HTTP 201 (user is not affected by the relay outage)
+  dispatch-notifications ok in 134 ms {"processed":2,"sent":0,"retried":2,"dead_lettered":0,"recovered":0,"batches":2}
+  outbox: {"retrying":2,"sent":4}
+  dispatch-notifications ok in 149 ms {"processed":2,"sent":0,"retried":2,"dead_lettered":0,"recovered":0,"batches":2}
+  outbox: {"retrying":2,"sent":4}
+  GET /health -> {"status":"ok","release":"2026.11.24-w16","checks":{"database":"ok","cache":"ok","scheduler":"ok","notifications":"ok"},"warnings":[],"duration_ms":36} [HTTP 200]
+
+--- N2 relay recovers
+  relay mode -> ok
+  dispatch-notifications ok in 147 ms {"processed":2,"sent":2,"retried":0,"dead_lettered":0,"recovered":0,"batches":2}
+  outbox: {"sent":6}
+
+--- N3 relay rejects the message permanently (422), e.g. mailbox does not exist
+  relay mode -> reject
+  agent moves ticket #3 to in_progress -> HTTP 200, resolved -> HTTP 200 (requester must be told)
+  dispatch-notifications ok in 149 ms {"processed":1,"sent":0,"retried":0,"dead_lettered":1,"recovered":0,"batches":2}
+  outbox: {"dead_letter":1,"sent":6}
+  GET /health -> {"status":"ok","release":"2026.11.24-w16","checks":{"database":"ok","cache":"ok","scheduler":"ok","notifications":"attention"},"warnings":["1 notification(s) need manual review"],"duration_ms":36} [HTTP 200]
+  GET /ops/metrics alerts -> ["1 notification(s) in dead letter need manual review"]
+  dead letter #7: {"id":7,"event":"ticket.resolved","ticket":"HD-2026-000003","recipient":"Sam Student","status":"dead_letter","attempts":1,"last_error_code":"http_422","dead_letter_reason":"permanent_rejection","resolution_note":null,"next_attempt_at":null,"created_at":"2026-12-02T00:06:17+00:00"}
+
+--- N4 supervisor corrects the cause, then presses Retry
+  relay mode -> ok
+  POST /ops/notifications/7/retry -> pending
+  dispatch-notifications ok in 133 ms {"processed":1,"sent":1,"retried":0,"dead_lettered":0,"recovered":0,"batches":2}
+  outbox: {"sent":7}
+  GET /health -> {"status":"ok","release":"2026.11.24-w16","checks":{"database":"ok","cache":"ok","scheduler":"ok","notifications":"ok"},"warnings":[],"duration_ms":36} [HTTP 200]
+
+--- relay request log (what the relay received)
+  00:05:58 ok 202 key=HD-2026-000001:ticket.received:1:0 subject=[Help Desk] HD-2026-000001: ticket.received
+  00:05:58 ok 202 key=HD-2026-000001:ticket.assigned:4:event-2 subject=[Help Desk] HD-2026-000001: ticket.assigned
+  00:05:58 ok 202 key=HD-2026-000002:ticket.received:2:0 subject=[Help Desk] HD-2026-000002: ticket.received
+  00:05:58 ok 202 key=HD-2026-000002:ticket.assigned:3:event-4 subject=[Help Desk] HD-2026-000002: ticket.assigned
+  00:06:01 down 503 key=HD-2026-000003:ticket.received:1:0 subject=[Help Desk] HD-2026-000003: ticket.received
+  00:06:01 down 503 key=HD-2026-000003:ticket.assigned:4:event-6 subject=[Help Desk] HD-2026-000003: ticket.assigned
+  00:06:05 down 503 key=HD-2026-000003:ticket.received:1:0 subject=[Help Desk] HD-2026-000003: ticket.received
+  00:06:05 down 503 key=HD-2026-000003:ticket.assigned:4:event-6 subject=[Help Desk] HD-2026-000003: ticket.assigned
+  00:06:15 ok 202 key=HD-2026-000003:ticket.assigned:4:event-6 subject=[Help Desk] HD-2026-000003: ticket.assigned
+  00:06:15 ok 202 key=HD-2026-000003:ticket.received:1:0 subject=[Help Desk] HD-2026-000003: ticket.received
+  00:06:18 reject 422 key=HD-2026-000003:ticket.resolved:1:event-8 subject=[Help Desk] HD-2026-000003: ticket.resolved
+  00:06:22 ok 202 key=HD-2026-000003:ticket.resolved:1:event-8 subject=[Help Desk] HD-2026-000003: ticket.resolved
+
+--- structured log lines for these messages (storage/logs/laravel.log)
+  [2026-12-02 00:06:01] local.WARNING: notification.retry_scheduled {"message_id":5,"event":"ticket.received","attempt":1,"max_attempts":4,"http_status":503,"error_code":"http_503","duration_ms":59,"origin_correlation_id":"ba199cfe-7cb3-483e-8624-87c621decc89","retry_in_ms":1955} {"correlation_id":"job-0ba5145b-3ddf-4a38-977a-6a0a
+  [2026-12-02 00:06:01] local.WARNING: notification.retry_scheduled {"message_id":6,"event":"ticket.assigned","attempt":1,"max_attempts":4,"http_status":503,"error_code":"http_503","duration_ms":4,"origin_correlation_id":"ba199cfe-7cb3-483e-8624-87c621decc89","retry_in_ms":1923} {"correlation_id":"job-0ba5145b-3ddf-4a38-977a-6a0a8
+  [2026-12-02 00:06:05] local.WARNING: notification.retry_scheduled {"message_id":5,"event":"ticket.received","attempt":2,"max_attempts":4,"http_status":503,"error_code":"http_503","duration_ms":55,"origin_correlation_id":"ba199cfe-7cb3-483e-8624-87c621decc89","retry_in_ms":3321} {"correlation_id":"job-4f395ff5-2c85-4a59-a4ec-69ad
+  [2026-12-02 00:06:05] local.WARNING: notification.retry_scheduled {"message_id":6,"event":"ticket.assigned","attempt":2,"max_attempts":4,"http_status":503,"error_code":"http_503","duration_ms":3,"origin_correlation_id":"ba199cfe-7cb3-483e-8624-87c621decc89","retry_in_ms":3139} {"correlation_id":"job-4f395ff5-2c85-4a59-a4ec-69ad7
+  [2026-12-02 00:06:15] local.INFO: notification.sent_after_retry {"message_id":6,"event":"ticket.assigned","attempt":3,"max_attempts":4,"http_status":202,"error_code":null,"duration_ms":69,"origin_correlation_id":"ba199cfe-7cb3-483e-8624-87c621decc89"} {"correlation_id":"job-bb8113a2-ef64-4189-ab76-06f215e858e4"}
+  [2026-12-02 00:06:15] local.INFO: notification.sent_after_retry {"message_id":5,"event":"ticket.received","attempt":3,"max_attempts":4,"http_status":202,"error_code":null,"duration_ms":3,"origin_correlation_id":"ba199cfe-7cb3-483e-8624-87c621decc89"} {"correlation_id":"job-bb8113a2-ef64-4189-ab76-06f215e858e4"}
+  [2026-12-02 00:06:18] local.ERROR: notification.dead_lettered {"message_id":7,"event":"ticket.resolved","attempt":1,"max_attempts":4,"http_status":422,"error_code":"http_422","duration_ms":72,"origin_correlation_id":"5f4efb69-89fe-4edc-a619-f4b943fab8a7","reason":"permanent_rejection","action":"manual_review_required"} {"correla
+  [2026-12-02 00:06:21] local.INFO: notification.manual_retry {"message_id":7,"actor_id":6} {"correlation_id":"c5e07ead-1afd-4159-9947-89e75c0b1c81"}
+=== end

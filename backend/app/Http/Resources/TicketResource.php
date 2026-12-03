@@ -36,6 +36,8 @@ class TicketResource extends JsonResource
             'agent' => $this->whenLoaded('agent', fn () => $this->agent ? ['id' => $this->agent->id, 'name' => $this->agent->name] : null),
             'sla_due_at' => $this->sla_due_at?->toIso8601String(),
             'is_overdue' => $open && (bool) $this->sla_due_at?->isPast(),
+            // Week 16: set by the SLA monitor when the breach was escalated to the supervisor.
+            'escalated' => $open && $this->sla_breached_at !== null,
             'resolved_at' => $this->resolved_at?->toIso8601String(),
             'closed_at' => $this->closed_at?->toIso8601String(),
             'created_at' => $this->created_at->toIso8601String(),

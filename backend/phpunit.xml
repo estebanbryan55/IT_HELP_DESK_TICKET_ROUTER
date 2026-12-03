@@ -35,5 +35,7 @@
         <env name="REQUIRE_HTTPS" value="false"/>
         <env name="INTEGRATION_HMAC_KEYS" value="gw-test:test-only-secret-not-for-production"/>
         <env name="API_TOKEN_TTL_MINUTES" value="60"/>
+        <!-- Week 16: tests no longer depend on the lab .env origin list -->
+        <env name="FRONTEND_ORIGINS" value="http://localhost:5000"/>
     </php>
 </phpunit>

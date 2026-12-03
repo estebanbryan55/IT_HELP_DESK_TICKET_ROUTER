@@ -1,0 +1,3 @@
+[envB-fix3] health before: 200 {"database":"ok","cache":"ok","scheduler":"stale","notifications":"ok"}
+[envB-fix3] peak: 20 VUs, 20s warm-up + 180s
+[envB-fix3] spike: 20 VUs, 0s warm-up + 45s

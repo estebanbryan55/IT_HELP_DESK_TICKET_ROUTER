@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#37474f"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker>
+  </defs>
+  <rect width="1200" height="760" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#1b5e9a">Week 16 – Deployment, automation and monitoring view (environment B / production target)</text>
+  <text x="24" y="56" fill="#555">Dashed red = trust boundary · grey boxes = processes · cylinders = data stores · orange = operator signals</text>
+
+  <!-- trust boundary: user browser -->
+  <rect x="20" y="80" width="220" height="250" rx="10" fill="none" stroke="#c62828" stroke-dasharray="8 5" stroke-width="2"/>
+  <text x="32" y="100" fill="#c62828" font-weight="600">Untrusted: user browser</text>
+  <rect x="40" y="120" width="180" height="90" rx="8" fill="#e3f2fd" stroke="#1b5e9a"/>
+  <text x="130" y="148" text-anchor="middle" font-weight="700">Flutter Web app</text>
+  <text x="130" y="168" text-anchor="middle">requester / agent /</text>
+  <text x="130" y="186" text-anchor="middle">supervisor (Operations)</text>
+  <text x="130" y="240" text-anchor="middle" fill="#555">bearer token in memory only</text>
+  <text x="130" y="258" text-anchor="middle" fill="#555">API_BASE_URL (public)</text>
+
+  <!-- server boundary -->
+  <rect x="280" y="80" width="600" height="520" rx="10" fill="none" stroke="#c62828" stroke-dasharray="8 5" stroke-width="2"/>
+  <text x="292" y="100" fill="#c62828" font-weight="600">Trusted: help desk server (secrets injected from .env / secret store)</text>
+
+  <rect x="300" y="120" width="160" height="70" rx="8" fill="#eceff1" stroke="#37474f"/>
+  <text x="380" y="148" text-anchor="middle" font-weight="700">Reverse proxy</text>
+  <text x="380" y="168" text-anchor="middle">TLS · lb.mjs (lab) / nginx</text>
+
+  <rect x="500" y="110" width="360" height="190" rx="8" fill="#eceff1" stroke="#37474f"/>
+  <text x="680" y="132" text-anchor="middle" font-weight="700">Laravel API × N PHP workers (OPcache, cached config)</text>
+  <text x="515" y="156">1 AssignCorrelationId → X-Correlation-Id</text>
+  <text x="515" y="176">2 RecordRequestMetrics → Server-Timing, perf.log</text>
+  <text x="515" y="196">3 SecurityHeaders · RequireHttps · Sanctum · throttle</text>
+  <text x="515" y="216">4 Policies (role, ownership) · validation · 409/404 rules</text>
+  <text x="515" y="236">5 TicketRouter: assign, transition + enqueue notification</text>
+  <text x="515" y="256">   in ONE transaction (transactional outbox)</text>
+  <text x="515" y="280" fill="#e65100">/health/live (process) · /health (ready) · /ops/* (supervisor)</text>
+
+  <rect x="300" y="330" width="230" height="120" rx="8" fill="#eceff1" stroke="#37474f"/>
+  <text x="415" y="354" text-anchor="middle" font-weight="700">Scheduler (schedule:work / cron)</text>
+  <text x="315" y="378">JobRunner + overlap lock</text>
+  <text x="315" y="398">• dispatch-notifications  every 1 min</text>
+  <text x="315" y="418">• sla-scan  every 5 min</text>
+  <text x="315" y="438">• daily-summary  17:00 Asia/Manila</text>
+
+  <!-- DB -->
+  <path d="M600 350 a80 16 0 0 1 160 0 v110 a80 16 0 0 1 -160 0 z" fill="#fff8e1" stroke="#8d6e63"/>
+  <ellipse cx="680" cy="350" rx="80" ry="16" fill="#fff3c4" stroke="#8d6e63"/>
+  <text x="680" y="390" text-anchor="middle" font-weight="700">Database</text>
+  <text x="680" y="408" text-anchor="middle">SQLite WAL, IMMEDIATE tx (lab)</text>
+  <text x="680" y="426" text-anchor="middle">MySQL/MariaDB (target)</text>
+  <text x="680" y="446" text-anchor="middle" fill="#555">tickets · events · outbox · job_runs</text>
+
+  <!-- logs -->
+  <path d="M300 490 h230 v80 h-230 z" fill="#fff3e0" stroke="#e65100"/>
+  <text x="415" y="514" text-anchor="middle" font-weight="700">storage/logs</text>
+  <text x="415" y="534" text-anchor="middle">laravel.log (redacted, structured)</text>
+  <text x="415" y="554" text-anchor="middle">perf.log (route template, ms, q)</text>
+
+  <path d="M600 490 h250 v80 h-250 z" fill="#fff3e0" stroke="#e65100"/>
+  <text x="725" y="514" text-anchor="middle" font-weight="700">Backups (deploy step 2)</text>
+  <text x="725" y="534" text-anchor="middle">storage/backups/db-&lt;stamp&gt;.sqlite</text>
+  <text x="725" y="554" text-anchor="middle">restore tested in rehearsal R5</text>
+
+  <!-- external -->
+  <rect x="920" y="80" width="260" height="520" rx="10" fill="none" stroke="#c62828" stroke-dasharray="8 5" stroke-width="2"/>
+  <text x="932" y="100" fill="#c62828" font-weight="600">External / partner systems</text>
+  <rect x="940" y="330" width="220" height="80" rx="8" fill="#f3e5f5" stroke="#6a1b9a"/>
+  <text x="1050" y="356" text-anchor="middle" font-weight="700">Notification relay</text>
+  <text x="1050" y="376" text-anchor="middle">mail/SMS (NOTIFY_DRIVER=http)</text>
+  <text x="1050" y="396" text-anchor="middle">Idempotency-Key · 3 s timeout</text>
+  <rect x="940" y="130" width="220" height="70" rx="8" fill="#f3e5f5" stroke="#6a1b9a"/>
+  <text x="1050" y="158" text-anchor="middle" font-weight="700">Email gateway</text>
+  <text x="1050" y="178" text-anchor="middle">HMAC-signed inbound (Week 14)</text>
+  <rect x="940" y="470" width="220" height="80" rx="8" fill="#fff3e0" stroke="#e65100"/>
+  <text x="1050" y="496" text-anchor="middle" font-weight="700">Uptime monitor (to add)</text>
+  <text x="1050" y="516" text-anchor="middle">polls /health/live and /health</text>
+  <text x="1050" y="536" text-anchor="middle">owner: lab/IT operator</text>
+
+  <!-- arrows -->
+  <line x1="220" y1="160" x2="298" y2="155" stroke="#37474f" stroke-width="2" marker-end="url(#a)"/>
+  <text x="228" y="146" font-size="11">HTTPS</text>
+  <line x1="460" y1="155" x2="498" y2="155" stroke="#37474f" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="680" y1="300" x2="680" y2="332" stroke="#37474f" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="530" y1="390" x2="598" y2="395" stroke="#37474f" stroke-width="2" marker-end="url(#a)"/>
+  <polyline points="530,345 545,345 545,318 905,318 905,370 936,370" fill="none" stroke="#6a1b9a" stroke-width="2" marker-end="url(#a)"/>
+  <text x="560" y="313" font-size="11" fill="#6a1b9a">due messages → relay · bounded retry, then dead letter</text>
+  <line x1="938" y1="165" x2="862" y2="165" stroke="#6a1b9a" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="600" y1="300" x2="470" y2="488" stroke="#e65100" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <line x1="680" y1="476" x2="700" y2="488" stroke="#8d6e63" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="938" y1="500" x2="862" y2="285" stroke="#e65100" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
+
+  <!-- legend / failure paths -->
+  <rect x="20" y="620" width="1160" height="122" rx="8" fill="#fafafa" stroke="#cfd8dc"/>
+  <text x="36" y="644" font-weight="700" fill="#c62828">Failure paths (all tested)</text>
+  <text x="36" y="666">• Database down → API 503 + Retry-After + correlation id; /health 503 degraded; /health/live 200 (OPS-11/12, evidence 06)</text>
+  <text x="36" y="686">• Relay 5xx/timeout → retrying with backoff + jitter (max 4) → sent_after_retry; relay 4xx → dead_letter → supervisor Retry/Dismiss (OPS-02..05, 14; evidence 05)</text>
+  <text x="36" y="706">• Lock contention → IMMEDIATE transactions wait (busy_timeout 5 s) instead of failing (PERF-02); overlapping job → skipped by lock (OPS-09)</text>
+  <text x="36" y="726">• Bad release → deploy.sh verify fails → migrate:rollback + caches cleared; code-only rollback works on additive schema (evidence 04)</text>
+</svg>

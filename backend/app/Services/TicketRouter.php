@@ -7,6 +7,7 @@ use App\Enums\TicketCategory;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
+use App\Models\TicketEvent;
 use App\Models\User;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,9 @@ use Illuminate\Support\Facades\Log;
  */
 class TicketRouter
 {
+    // Week 16: every state change also queues its notification in the same transaction.
+    public function __construct(private readonly NotificationOutbox $outbox) {}
+
     public function open(User $requester, array $data, string $source = 'web', ?string $idempotencyKey = null, ?string $requestHash = null): Ticket
     {
         return DB::transaction(function () use ($requester, $data, $source, $idempotencyKey, $requestHash) {
@@ -42,6 +46,7 @@ class TicketRouter
             ]);
 
             $this->record($ticket, $requester, 'created', null, TicketStatus::Open);
+            $this->outbox->enqueue('ticket.received', $requester, $ticket);
 
             if ($agent = $this->pickAgent($category)) {
                 $this->assign($ticket, $agent, null, 'rule-based assignment');
@@ -53,21 +58,29 @@ class TicketRouter
         });
     }
 
-    public function assign(Ticket $ticket, User $agent, ?User $actor, ?string $note = null): Ticket
+    public function assign(Ticket $ticket, User $agent, ?User $actor, ?string $note = null, string $notifyEvent = 'ticket.assigned'): Ticket
     {
-        $from = $ticket->status;
-        $ticket->assigned_agent_id = $agent->id;
-        if ($ticket->status === TicketStatus::Open) {
-            $ticket->status = TicketStatus::Assigned;
-        }
-        $ticket->save();
+        return DB::transaction(function () use ($ticket, $agent, $actor, $note, $notifyEvent) {
+            $from = $ticket->status;
+            $ticket->assigned_agent_id = $agent->id;
+            if ($ticket->status === TicketStatus::Open) {
+                $ticket->status = TicketStatus::Assigned;
+            }
+            $ticket->save();
 
-        $this->record($ticket, $actor, 'assigned', $from, $ticket->status, $note ?? "assigned to agent #{$agent->id}");
+            $event = $this->record($ticket, $actor, 'assigned', $from, $ticket->status, $note ?? "assigned to agent #{$agent->id}");
+            $this->outbox->enqueue($notifyEvent, $agent, $ticket, "event-{$event->id}");
 
-        return $ticket;
+            return $ticket;
+        });
     }
 
     public function transition(Ticket $ticket, TicketStatus $to, User $actor, ?string $note = null): Ticket
+    {
+        return DB::transaction(fn () => $this->applyTransition($ticket, $to, $actor, $note));
+    }
+
+    private function applyTransition(Ticket $ticket, TicketStatus $to, User $actor, ?string $note): Ticket
     {
         $from = $ticket->status;
         $ticket->status = $to;
@@ -82,17 +95,26 @@ class TicketRouter
         }
         $ticket->save();
 
-        $this->record($ticket, $actor, 'status_changed', $from, $to, $note);
+        $event = $this->record($ticket, $actor, 'status_changed', $from, $to, $note);
+
+        // Week 16: tell the other party. Requester hears about resolution; agent hears about reopen/close.
+        $occurrence = "event-{$event->id}";
+        if ($to === TicketStatus::Resolved) {
+            $this->outbox->enqueue('ticket.resolved', $ticket->requester, $ticket, $occurrence);
+        } elseif ($ticket->agent && $actor->id === $ticket->requester_id) {
+            $this->outbox->enqueue($to === TicketStatus::Closed ? 'ticket.closed' : 'ticket.reopened', $ticket->agent, $ticket, $occurrence);
+        }
 
         return $ticket;
     }
 
     /** Least-loaded active agent specialised in the category; falls back to any active agent. */
-    private function pickAgent(TicketCategory $category): ?User
+    public function pickAgent(TicketCategory $category, ?int $excludeId = null): ?User
     {
         $base = User::query()
             ->where('role', Role::Agent)
             ->where('is_active', true)
+            ->when($excludeId, fn ($q) => $q->where('id', '!=', $excludeId))
             ->withCount(['assignedTickets as open_load' => fn ($q) => $q->whereNotIn('status', [
                 TicketStatus::Resolved, TicketStatus::Closed,
             ])])
@@ -109,9 +131,9 @@ class TicketRouter
         return sprintf('HD-%s-%06d', now()->format('Y'), $next);
     }
 
-    private function record(Ticket $ticket, ?User $actor, string $action, ?TicketStatus $from, ?TicketStatus $to, ?string $note = null): void
+    private function record(Ticket $ticket, ?User $actor, string $action, ?TicketStatus $from, ?TicketStatus $to, ?string $note = null): TicketEvent
     {
-        $ticket->events()->create([
+        return $ticket->events()->create([
             'actor_id' => $actor?->id,
             'action' => $action,
             'from_status' => $from?->value,

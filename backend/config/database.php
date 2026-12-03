@@ -38,10 +38,17 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
-            'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // Week 16 PERF-02: with several PHP workers plus the scheduler, writers collided
+            // ("database is locked"). Wait up to 5 s for the lock and use WAL so readers are
+            // not blocked by a writer. Production target remains MySQL/MariaDB.
+            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 5000),
+            'journal_mode' => env('DB_JOURNAL_MODE', 'wal'),
+            'synchronous' => env('DB_SYNCHRONOUS', 'normal'),
+            // PERF-02 (second fix): a DEFERRED transaction that reads and then writes
+            // (rate-limiter counters, ticket insert) cannot wait for the lock; SQLite
+            // answers BUSY at once and ignores busy_timeout. IMMEDIATE takes the write
+            // lock at BEGIN, so the transaction waits its turn instead of failing.
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

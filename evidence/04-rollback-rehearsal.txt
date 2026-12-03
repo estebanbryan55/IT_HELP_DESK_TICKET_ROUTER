@@ -1,0 +1,55 @@
+=== Week 16 rollback rehearsal   2026-12-02T08:00:59+08:00   PHP 8.4.14
+N-1: copy of /c/Users/Celi/Documents/1aaaaa/week15/backend (in storage/rehearsal/release-w15)
+N  : /c/Users/Celi/Documents/1aaaaa/week16/backend
+
+--- R0 starting state: copy of the Week 15 database, served by Week 15 code
+  health: {"status":"ok","checks":{"database":"ok"},"duration_ms":206} [HTTP 200]
+  integrity: {"tickets":3,"ticket_events":9,"duplicate_idempotency_keys":0,"duplicate_references":0,"tickets_without_created_event":0,"closed_without_closed_at":0,"migrations":9,"has_week16_schema":false,"ticket_state_fingerprint":"79acc1ad75587621"}
+
+--- R1 backup before the change
+  backup: storage/rehearsal/backup-before-w16.sqlite  sha256=685c5209a40ef798...  (0.2 s)
+
+--- R2 deploy release N (Week 16): maintenance mode, migrate, start, smoke test
+   2026_11_24_000001_add_automation_and_monitoring_tables .. 23.65ms DONE
+  health: {"status":"ok","release":"2026.11.24-w16","checks":{"database":"ok","cache":"ok","scheduler":"stale","notifications":"ok"},"warnings":["no automation job finished recently"],"duration_ms":59} [HTTP 200]
+  login: ok (token not printed)
+  GET /tickets: HTTP 200
+  POST /tickets: HTTP 201
+  integrity: {"tickets":4,"ticket_events":11,"duplicate_idempotency_keys":0,"duplicate_references":0,"tickets_without_created_event":0,"closed_without_closed_at":0,"migrations":10,"has_week16_schema":true,"job_runs":0,"ticket_state_fingerprint":"45d3a6825c42b3e9"}
+  deploy duration: 7.9 s
+
+--- R3 rollback trigger fired (simulated: p95 above threshold after release)
+    Option A, code-only rollback: Week 15 code on the migrated (additive) schema
+  health: {"status":"ok","checks":{"database":"ok"},"duration_ms":16} [HTTP 200]
+  login: ok (token not printed)
+  GET /tickets: HTTP 200
+  POST /tickets: HTTP 201
+  integrity: {"tickets":5,"ticket_events":13,"duplicate_idempotency_keys":0,"duplicate_references":0,"tickets_without_created_event":0,"closed_without_closed_at":0,"migrations":10,"has_week16_schema":true,"job_runs":0,"ticket_state_fingerprint":"6b61cf4077e7c925"}
+  code-only rollback duration: 10.6 s
+
+--- R4 Option B, schema rollback: migrate:rollback --step=1, then Week 15 code
+   2026_11_24_000001_add_automation_and_monitoring_tables .. 19.98ms DONE
+  health: {"status":"ok","checks":{"database":"ok"},"duration_ms":12} [HTTP 200]
+  login: ok (token not printed)
+  GET /tickets: HTTP 200
+  POST /tickets: HTTP 201
+  integrity: {"tickets":6,"ticket_events":15,"duplicate_idempotency_keys":0,"duplicate_references":0,"tickets_without_created_event":0,"closed_without_closed_at":0,"migrations":9,"has_week16_schema":false,"ticket_state_fingerprint":"79c0151c239032c4"}
+  schema rollback duration: 7.0 s
+
+--- R5 restore from the R1 backup (last-resort recovery)
+  checksum matches the backup: yes
+  health: {"status":"ok","checks":{"database":"ok"},"duration_ms":18} [HTTP 200]
+  integrity: {"tickets":3,"ticket_events":9,"duplicate_idempotency_keys":0,"duplicate_references":0,"tickets_without_created_event":0,"closed_without_closed_at":0,"migrations":9,"has_week16_schema":false,"ticket_state_fingerprint":"79acc1ad75587621"}
+  note: the tickets created in R2-R4 are gone. Restoring a backup loses every write after it (RPO = time since backup).
+  restore duration: 3.8 s
+
+--- R6 roll forward again to release N
+   2026_11_24_000001_add_automation_and_monitoring_tables .. 11.09ms DONE
+  health: {"status":"ok","release":"2026.11.24-w16","checks":{"database":"ok","cache":"ok","scheduler":"stale","notifications":"ok"},"warnings":["no automation job finished recently"],"duration_ms":47} [HTTP 200]
+  login: ok (token not printed)
+  GET /tickets: HTTP 200
+  POST /tickets: HTTP 201
+  integrity: {"tickets":4,"ticket_events":11,"duplicate_idempotency_keys":0,"duplicate_references":0,"tickets_without_created_event":0,"closed_without_closed_at":0,"migrations":10,"has_week16_schema":true,"job_runs":0,"ticket_state_fingerprint":"45d3a6825c42b3e9"}
+  roll-forward duration: 6.8 s
+
+=== end (total 283.5 s)

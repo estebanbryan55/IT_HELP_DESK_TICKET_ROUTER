@@ -40,6 +40,7 @@ class Ticket {
     required this.status,
     required this.subject,
     required this.isOverdue,
+    this.escalated = false,
     this.description,
     this.assetTag,
     this.contactNumber,
@@ -61,6 +62,7 @@ class Ticket {
         status: j['status'] as String,
         subject: j['subject'] as String,
         isOverdue: j['is_overdue'] as bool? ?? false,
+        escalated: j['escalated'] as bool? ?? false,
         description: j['description'] as String?,
         assetTag: j['asset_tag'] as String?,
         contactNumber: j['contact_number'] as String?,
@@ -83,6 +85,7 @@ class Ticket {
   final String status;
   final String subject;
   final bool isOverdue;
+  final bool escalated;
   final String? description;
   final String? assetTag;
   final String? contactNumber;

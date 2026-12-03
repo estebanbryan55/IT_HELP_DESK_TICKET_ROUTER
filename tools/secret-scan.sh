@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Week 15 secret and hardening-configuration scan.
+# Week 16 secret and hardening-configuration scan.
 #   bash tools/secret-scan.sh > evidence/09-secret-and-config-scan.txt
 set -u
 cd "$(dirname "$0")/.."
@@ -8,8 +8,8 @@ EXCLUDE=(--exclude-dir=vendor --exclude-dir=node_modules --exclude-dir=build --e
          --exclude='01b-baseline-phpunit-raw.txt')
 ENV=backend/.env
 
-echo "# Week 15 secret and configuration scan $(date -Iseconds)"
-echo "# Scope: week15/ (backend, frontend, tools, postman, docs, evidence), excluding vendor/, build/, .dart_tool/,"
+echo "# Week 16 secret and configuration scan $(date -Iseconds)"
+echo "# Scope: week16/ (backend, frontend, tools, docs, evidence), excluding vendor/, build/, .dart_tool/,"
 echo "# storage/, the git-ignored backend/.env, database/*.sqlite, lock files"
 echo
 
@@ -46,5 +46,12 @@ echo "## 6. Flutter source contains no credentials or keys"
 grep -rniE '(password|secret|api[_-]?key|token)\s*[:=]\s*["'"'"'][^"'"'"']{6,}' frontend/lib || echo "no matches"
 echo
 
-echo "## 7. Evidence files contain no bearer tokens (Postman runs are redacted)"
-grep -c 'REDACTED' evidence/02-baseline-postman-run.json evidence/05-regression-postman-run.json
+echo "## 7. Evidence files contain no bearer tokens or demo password (Week 16: load-test, rehearsal, failure runs)"
+grep -rnE --include='*.txt' --include='*.json' --include='*.log' --include='*.md' '(Bearer [A-Za-z0-9|_]{20,}|hdr_[0-9]+\|[A-Za-z0-9]{20,}|"token": ?"[^"]{20,})' evidence/ || echo "no tokens in evidence/"
+grep -rlF --include='*.txt' --include='*.json' --include='*.log' 'Demo-Pass-2026!' evidence/ || echo "demo password not in evidence/"
+echo
+
+echo "## 8. Week 16 perf.log lines carry no user ids, query strings or tokens"
+for f in evidence/perf/*-perf.log; do
+  bad=$(grep -cE '"(user|email|token|q=|password)' "$f"); echo "$f: $(wc -l < "$f") lines, suspicious fields: $bad"
+done

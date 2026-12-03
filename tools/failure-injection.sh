@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Week 15 controlled failure injection (Git Bash / Linux).
+# Week 16 controlled failure injection (Week 15 script, ports moved to the Week 16 range) (Git Bash / Linux).
 #   bash tools/failure-injection.sh "label" > evidence/<file>.txt
 #
-# F1  Database unavailable: a second API instance on :8016 points at a
-#     SQLite file that does not exist. Normal instance on :8015 is untouched.
-# F2  Recovery: the same requests against the healthy instance on :8015.
-# F3  Dependency timeout: gateway:send posts to a stub on :8017 that answers
+# F1  Database unavailable: a second API instance on :8046 points at a
+#     SQLite file that does not exist. Normal instance on :8016 is untouched.
+# F2  Recovery: the same requests against the healthy instance on :8016.
+# F3  Dependency timeout: gateway:send posts to a stub on :8047 that answers
 #     after 35 s, so the HTTP client must time out and give up.
 set -u
 cd "$(dirname "$0")/../backend"
 LABEL="${1:-run}"
 SERVER_PHP="vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
 
-echo "=== Week 15 failure injection: $LABEL"
+echo "=== Week 16 failure injection: $LABEL"
 echo "Date: $(date -Iseconds)   PHP: $(php -r 'echo PHP_VERSION;')"
 echo
 
@@ -37,35 +37,37 @@ show() { # method url [json]
   echo "body: $(echo "$out" | tr -d '\r' | sed '1,/^$/d' | tr -s ' \n' ' ' | cut -c1-420)"
 }
 
-echo "--- F1 Database unavailable (instance :8016, DB_DATABASE=missing file)"
+echo "--- F1 Database unavailable (instance :8046, DB_DATABASE=missing file)"
 # Laravel's server.php must run with public/ as the working directory.
 (cd public && DB_DATABASE="$OLDPWD/storage/does-not-exist/missing.sqlite" \
-  php -S 127.0.0.1:8016 "../$SERVER_PHP" >/dev/null 2>&1) &
-until curl -s -o /dev/null http://127.0.0.1:8016/up 2>/dev/null; do sleep 0.3; done
+  php -S 127.0.0.1:8046 "../$SERVER_PHP" >/dev/null 2>&1) &
+until curl -s -o /dev/null http://127.0.0.1:8046/up 2>/dev/null; do sleep 0.3; done
+echo "> GET /api/v1/health   (readiness: must be 503 degraded)"
+show GET http://127.0.0.1:8046/api/v1/health
+echo "> GET /api/v1/health/live   (liveness: must stay 200, Week 16)"
+show GET http://127.0.0.1:8046/api/v1/health/live
+echo "> POST /api/v1/auth/login"
+show POST http://127.0.0.1:8046/api/v1/auth/login '{"email":"student@example.test","password":"Demo-Pass-2026!"}'
+stop_port 8046
+echo
+
+echo "--- F2 Recovery check on the healthy instance (:8016)"
 echo "> GET /api/v1/health"
 show GET http://127.0.0.1:8016/api/v1/health
 echo "> POST /api/v1/auth/login"
-show POST http://127.0.0.1:8016/api/v1/auth/login '{"email":"student@example.test","password":"Demo-Pass-2026!"}'
-stop_port 8016
-echo
-
-echo "--- F2 Recovery check on the healthy instance (:8015)"
-echo "> GET /api/v1/health"
-show GET http://127.0.0.1:8015/api/v1/health
-echo "> POST /api/v1/auth/login"
-out=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8015/api/v1/auth/login \
+out=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8016/api/v1/auth/login \
   -H 'Accept: application/json' -H 'Content-Type: application/json' \
   -d '{"email":"employee@example.test","password":"Demo-Pass-2026!"}')
 echo "HTTP $out (token body omitted from evidence)"
 echo
 
-echo "--- F3 Gateway dependency timeout (stub on :8017 answers after 35 s)"
-php -S 127.0.0.1:8017 ../tools/slow-upstream.php >/dev/null 2>&1 &
+echo "--- F3 Gateway dependency timeout (stub on :8047 answers after 35 s)"
+php -S 127.0.0.1:8047 ../tools/slow-upstream.php >/dev/null 2>&1 &
 sleep 1
 START=$(date +%s)
-GATEWAY_URL=http://127.0.0.1:8017/api/v1/integrations/email-gateway/tickets php artisan gateway:send 2>&1 \
+GATEWAY_URL=http://127.0.0.1:8047/api/v1/integrations/email-gateway/tickets php artisan gateway:send 2>&1 \
   | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^\s*$' | head -12
 echo "exit code: ${PIPESTATUS[0]}   elapsed: $(( $(date +%s) - START )) s"
-stop_port 8017
+stop_port 8047
 echo
 echo "=== end"

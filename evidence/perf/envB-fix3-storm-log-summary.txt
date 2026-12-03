@@ -1,0 +1,16 @@
+# Log summary of envB-fix3-storm-laravel-log.raw  (3396 entries)
+# from 2026-12-01 17:10:03 to 2026-12-01 17:18:12 (UTC)
+
+## Entries per level
+  WARNING  3393
+  ERROR    3
+
+## WARNING/ERROR entries by kind
+    3393  WARNING sla.breached
+       3  ERROR   SQLSTATE database is locked :: update "personal_access_tokens"
+
+## INFO events (top 12)
+
+## First example of each WARNING/ERROR kind (truncated)
+  [2026-12-01 17:10:03] WARNING: sla.breached {"ticket":"HD-2026-000008","ratio":41.63} {"correlation_id":"job-18f7f15d-0823-4571-9895-7a2b623a9ba2"}
+  [2026-12-01 17:18:10] ERROR: SQLSTATE[HY000]: General error: 5 database is locked (SQL: update "personal_access_tokens" set "last_used_at" = 2026-12-01 17:18:04, "updated_at" = 2026-12-01 17:18:04 where "id" = 9) {"exception":"[object] (Illuminate\\

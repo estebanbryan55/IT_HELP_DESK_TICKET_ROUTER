@@ -1,0 +1,51 @@
+# Log summary of envB-fix1-laravel-log.raw  (10995 entries)
+# from 2026-12-01 16:44:45 to 2026-12-01 16:55:32 (UTC)
+
+## Entries per level
+  INFO     8271
+  WARNING  1826
+  ERROR    870
+  NOTICE   28
+
+## WARNING/ERROR entries by kind
+    1790  WARNING sla.breached
+     678  ERROR   SQLSTATE database is locked :: update "cache"
+     153  ERROR   SQLSTATE database is locked :: insert into "tickets"
+      16  WARNING integration.rejected
+      15  ERROR   notification.dead_lettered
+      12  WARNING notification.retry_scheduled
+      11  ERROR   fgets():
+       5  ERROR   health.database_unavailable
+       3  WARNING outbox.recovered_in_flight
+       3  WARNING job.skipped_overlap
+       2  ERROR   Database
+       2  WARNING integrity.decrypt_failed
+       2  ERROR   job.failed
+       2  ERROR   SQLSTATE database is locked :: update "tickets"
+       2  ERROR   Scheduled
+
+## INFO events (top 12)
+    3591  outbox.enqueued
+    2354  notification.sent
+    2168  notification.delivered_to_log
+      67  job.completed
+      58  ticket.created
+       8  sla.warning
+       6  auth.login_succeeded
+       6  notification.sent_after_retry
+       3  summary.generated
+       3  notification.manual_retry
+       3  notification.dismissed
+       2  auth.logout
+
+## First example of each WARNING/ERROR kind (truncated)
+  [2026-12-01 16:44:46] ERROR: Database file at path [<path> does not exist. Ensure this is an absolute path to the database. (SQL: select * from "users" where "email" = student@example.test limit 1) {"exception":"[object] (Illuminate\\Database\\Query
+  [2026-12-01 16:44:47] ERROR: health.database_unavailable {"exception":"Illuminate\\Database\\QueryException"} {"correlation_id":"51064eb9-9099-46c0-ae68-88dc3e87ea02"}
+  [2026-12-01 16:44:53] WARNING: integration.rejected {"reason":"bad_signature","key_id":"gw-test"} {"correlation_id":"371979d5-c8cd-4c81-a747-3fa21662d6b0"}
+  [2026-12-01 16:44:54] WARNING: integrity.decrypt_failed {"model":"App\\Models\\Ticket","id":1,"field":"contact_number"} 
+  [2026-12-01 16:44:56] WARNING: notification.retry_scheduled {"message_id":1,"event":"ticket.received","attempt":1,"max_attempts":3,"http_status":503,"error_code":"http_503","duration_ms":0,"origin_correlation_id":null,"retry_in_ms":500} {"correlation_
+  [2026-12-01 16:44:56] ERROR: notification.dead_lettered {"message_id":1,"event":"ticket.received","attempt":1,"max_attempts":3,"http_status":422,"error_code":"http_422","duration_ms":0,"origin_correlation_id":null,"reason":"permanent_rejection","act
+  [2026-12-01 16:44:56] WARNING: outbox.recovered_in_flight {"count":2} {"correlation_id":"job-5ef04b46-f13f-419e-b47f-f23809904659"}
+  [2026-12-01 16:44:56] WARNING: sla.breached {"ticket":"HD-2026-000001","ratio":1.06} {"correlation_id":"job-475c68cf-4d1e-49a3-9e98-1bd9de351c11"}
+  [2026-12-01 16:44:56] WARNING: job.skipped_overlap {"job":"sla-scan","trigger":"test"} {"correlation_id":"job-9ae4ee88-ce04-4392-8caf-3b1f71552bce"}
+  [2026-12-01 16:50:03] ERROR: SQLSTATE[HY000]: General error: 5 database is locked (SQL: update "cache" set <values omitted>

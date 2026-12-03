@@ -15,3 +15,11 @@ build/
 *.iml
 .idea/
 .vscode/
+
+# Week 16+: evidence logs are part of the submitted evidence (scanned: no secrets)
+!evidence/**/*.log
+# Week 18: shared VS Code tasks for the final demo
+!.vscode/
+.vscode/*
+!.vscode/tasks.json
+!.vscode/extensions.json

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AssignCorrelationId;
 use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\RecordRequestMetrics;
 use App\Http\Middleware\RequireHttps;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\DependencyFailure;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->api(prepend: [
             AssignCorrelationId::class,
+            RecordRequestMetrics::class, // Week 16: timing for every API request
             SecurityHeaders::class,
             RequireHttps::class,
         ]);

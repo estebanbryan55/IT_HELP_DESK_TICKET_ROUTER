@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'reference', 'requester_id', 'assigned_agent_id', 'category', 'priority', 'status', 'source',
     'idempotency_key', 'request_hash',
     'subject', 'description', 'asset_tag', 'contact_number', 'access_note', 'resolution_note',
-    'sla_due_at', 'resolved_at', 'closed_at',
+    'sla_due_at', 'resolved_at', 'closed_at', 'sla_warned_at', 'sla_breached_at',
 ])]
 class Ticket extends Model
 {
@@ -35,6 +35,8 @@ class Ticket extends Model
             'sla_due_at' => 'datetime',
             'resolved_at' => 'datetime',
             'closed_at' => 'datetime',
+            'sla_warned_at' => 'datetime',
+            'sla_breached_at' => 'datetime',
         ];
     }
 
@@ -46,6 +48,17 @@ class Ticket extends Model
     public function agent(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_agent_id');
+    }
+
+    /** Week 16: tickets the SLA monitor still has to watch. */
+    public function scopeOpen($query)
+    {
+        return $query->whereNotIn('status', [TicketStatus::Resolved, TicketStatus::Closed]);
+    }
+
+    public function isOpen(): bool
+    {
+        return ! in_array($this->status, [TicketStatus::Resolved, TicketStatus::Closed], true);
     }
 
     public function events(): HasMany

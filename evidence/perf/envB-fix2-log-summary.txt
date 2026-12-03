@@ -1,0 +1,48 @@
+# Log summary of envB-fix2-laravel-log.raw  (2258 entries)
+# from 2026-12-01 16:57:33 to 2026-12-01 17:09:34 (UTC)
+
+## Entries per level
+  WARNING  1746
+  INFO     448
+  ERROR    36
+  NOTICE   28
+
+## WARNING/ERROR entries by kind
+    1699  WARNING sla.breached
+      26  WARNING integration.rejected
+      15  ERROR   notification.dead_lettered
+      12  WARNING notification.retry_scheduled
+       9  ERROR   fgets():
+       6  ERROR   health.database_unavailable
+       3  ERROR   Database
+       3  WARNING integrity.decrypt_failed
+       3  WARNING outbox.recovered_in_flight
+       3  WARNING job.skipped_overlap
+       2  ERROR   health.cache_unavailable
+       1  ERROR   SQLSTATE database is locked :: update "personal_access_tokens"
+
+## INFO events (top 12)
+     208  outbox.enqueued
+     124  notification.sent
+      50  ticket.created
+      44  job.completed
+       6  auth.login_succeeded
+       4  notification.sent_after_retry
+       2  auth.logout
+       2  ticket.idempotent_replay
+       2  sla.warning
+       2  summary.generated
+       2  notification.manual_retry
+       2  notification.dismissed
+
+## First example of each WARNING/ERROR kind (truncated)
+  [2026-12-01 16:57:34] ERROR: Database file at path [<path> does not exist. Ensure this is an absolute path to the database. (SQL: select * from "users" where "email" = student@example.test limit 1) {"exception":"[object] (Illuminate\\Database\\Query
+  [2026-12-01 16:57:34] ERROR: health.database_unavailable {"exception":"Illuminate\\Database\\QueryException"} {"correlation_id":"4e8b6308-31a6-4d25-9c5c-124b7c64e4c0"}
+  [2026-12-01 16:57:36] WARNING: integration.rejected {"reason":"bad_signature","key_id":"gw-test"} {"correlation_id":"3578040f-9882-45b3-9a23-09d3d37df6b9"}
+  [2026-12-01 16:57:37] WARNING: integrity.decrypt_failed {"model":"App\\Models\\Ticket","id":1,"field":"contact_number"} 
+  [2026-12-01 16:57:38] WARNING: notification.retry_scheduled {"message_id":1,"event":"ticket.received","attempt":1,"max_attempts":3,"http_status":503,"error_code":"http_503","duration_ms":0,"origin_correlation_id":null,"retry_in_ms":500} {"correlation_
+  [2026-12-01 16:57:39] ERROR: notification.dead_lettered {"message_id":1,"event":"ticket.received","attempt":1,"max_attempts":3,"http_status":422,"error_code":"http_422","duration_ms":0,"origin_correlation_id":null,"reason":"permanent_rejection","act
+  [2026-12-01 16:57:39] WARNING: outbox.recovered_in_flight {"count":2} {"correlation_id":"job-67591f38-c109-4e7a-9452-47cd946d04ec"}
+  [2026-12-01 16:57:39] WARNING: sla.breached {"ticket":"HD-2026-000001","ratio":1.06} {"correlation_id":"job-10998560-e1a1-48f0-84fa-5b9f20519062"}
+  [2026-12-01 16:57:39] WARNING: job.skipped_overlap {"job":"sla-scan","trigger":"test"} {"correlation_id":"job-f88205f5-aa21-4eea-a10d-b7c5729d20a0"}
+  [2026-12-01 17:00:09] ERROR: SQLSTATE[HY000]: General error: 5 database is locked (SQL: update "personal_access_tokens" set "last_used_at" = 2026-12-01 17:00:03, "updated_at" = 2026-12-01 17:00:03 where "id" = 8) {"exception":"[object] (Illuminate\\

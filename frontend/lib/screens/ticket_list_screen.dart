@@ -5,6 +5,7 @@ import '../models/ticket.dart';
 import '../state/session.dart';
 import '../widgets/common.dart';
 import 'new_ticket_screen.dart';
+import 'operations_screen.dart';
 import 'ticket_detail_screen.dart';
 
 class TicketListScreen extends StatefulWidget {
@@ -70,6 +71,15 @@ class _TicketListScreenState extends State<TicketListScreen> {
       appBar: AppBar(
         title: Text(title),
         actions: [
+          // Week 16: supervisors reach health, metrics, jobs and dead letters here.
+          if (user.isSupervisor)
+            IconButton(
+              tooltip: 'Operations',
+              icon: const Icon(Icons.monitor_heart_outlined),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => OperationsScreen(session: widget.session),
+              )),
+            ),
           IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: _refresh),
           PopupMenuButton<String>(
             tooltip: 'Account',
@@ -169,10 +179,11 @@ class _TicketTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             StatusChip(ticket.status),
-            if (ticket.isOverdue)
+            if (ticket.isOverdue || ticket.escalated)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('Overdue', style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
+                child: Text(ticket.escalated ? 'Escalated' : 'Overdue',
+                    style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
               ),
           ],
         ),

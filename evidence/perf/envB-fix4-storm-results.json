@@ -1,0 +1,355 @@
+{
+  "environment": "envB-fix4-storm",
+  "base_url": "http://127.0.0.1:8026/api/v1",
+  "started_at": "2026-12-01T17:22:50.762Z",
+  "finished_at": "2026-12-01T17:27:27.828Z",
+  "node": "v24.12.0",
+  "health_before": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "release": "2026.11.24-w16",
+      "checks": {
+        "database": "ok",
+        "cache": "ok",
+        "scheduler": "stale",
+        "notifications": "ok"
+      },
+      "warnings": [
+        "no automation job finished recently"
+      ],
+      "duration_ms": 64
+    }
+  },
+  "health_after": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "release": "2026.11.24-w16",
+      "checks": {
+        "database": "ok",
+        "cache": "ok",
+        "scheduler": "ok",
+        "notifications": "ok"
+      },
+      "warnings": [],
+      "duration_ms": 8
+    }
+  },
+  "results": [
+    {
+      "model": "peak",
+      "question": "Deadline/outage morning: everyone active, ticket submissions double.",
+      "virtual_users": {
+        "requester": 16,
+        "agent": 3,
+        "supervisor": 1
+      },
+      "think_time_ms": [
+        500,
+        1500
+      ],
+      "warmup_s": 20,
+      "duration_s": 180,
+      "create_share": 0.3,
+      "overall": {
+        "requests": 3417,
+        "throughput_rps": 19,
+        "p50_ms": 45.2,
+        "p90_ms": 71.5,
+        "p95_ms": 85.3,
+        "p99_ms": 144.2,
+        "max_ms": 1291.3,
+        "status_2xx": 3417,
+        "status_409_expected_conflict": 0,
+        "status_429_rate_limited": 0,
+        "status_other_4xx": 0,
+        "status_5xx": 0,
+        "network_or_timeout": 0,
+        "error_rate": 0
+      },
+      "endpoints": {
+        "GET /health": {
+          "requests": 40,
+          "throughput_rps": 0.2,
+          "p50_ms": 23.9,
+          "p90_ms": 34.8,
+          "p95_ms": 40.9,
+          "p99_ms": 48.3,
+          "max_ms": 48.3,
+          "status_2xx": 40,
+          "status_409_expected_conflict": 0,
+          "status_429_rate_limited": 0,
+          "status_other_4xx": 0,
+          "status_5xx": 0,
+          "network_or_timeout": 0,
+          "error_rate": 0
+        },
+        "GET /ops/metrics": {
+          "requests": 34,
+          "throughput_rps": 0.2,
+          "p50_ms": 57.7,
+          "p90_ms": 87.4,
+          "p95_ms": 91.2,
+          "p99_ms": 98.7,
+          "max_ms": 98.7,
+          "status_2xx": 34,
+          "status_409_expected_conflict": 0,
+          "status_429_rate_limited": 0,
+          "status_other_4xx": 0,
+          "status_5xx": 0,
+          "network_or_timeout": 0,
+          "error_rate": 0
+        },
+        "GET /tickets": {
+          "requests": 1509,
+          "throughput_rps": 8.4,
+          "p50_ms": 43.4,
+          "p90_ms": 70.1,
+          "p95_ms": 83,
+          "p99_ms": 158.8,
+          "max_ms": 1050.7,
+          "status_2xx": 1509,
+          "status_409_expected_conflict": 0,
+          "status_429_rate_limited": 0,
+          "status_other_4xx": 0,
+          "status_5xx": 0,
+          "network_or_timeout": 0,
+          "error_rate": 0
+        },
+        "GET /tickets (all)": {
+          "requests": 70,
+          "throughput_rps": 0.4,
+          "p50_ms": 41.7,
+          "p90_ms": 69.3,
+          "p95_ms": 80.4,
+          "p99_ms": 92.3,
+          "max_ms": 92.3,
+          "status_2xx": 70,
+          "status_409_expected_conflict": 0,
+          "status_429_rate_limited": 0,
+          "status_other_4xx": 0,
+          "status_5xx": 0,
+          "network_or_timeout": 0,
+          "error_rate": 0
+        },
+        "GET /tickets/{id}": {
+          "requests": 574,
+          "throughput_rps": 3.2,
+          "p50_ms": 35.2,
+          "p90_ms": 58.3,
+          "p95_ms": 73.6,
+          "p99_ms": 112.8,
+          "max_ms": 773.9,
+          "status_2xx": 574,
+          "status_409_expected_conflict": 0,
+          "status_429_rate_limited": 0,
+          "status_other_4xx": 0,
+          "status_5xx": 0,
+          "network_or_timeout": 0,
+          "error_rate": 0
+        },
+        "GET /tickets?page": {
+          "requests": 30,
+          "throughput_rps": 0.2,
+          "p50_ms": 44,
+          "p90_ms": 54.8,
+          "p95_ms": 61.7,
+          "p99_ms": 75.5,
+          "max_ms": 75.5,
+          "status_2xx": 30,
+          "status_409_expected_conflict": 0,
+          "status_429_rate_limited": 0,
+          "status_other_4xx": 0,
+          "status_5xx": 0,
+          "network_or_timeout": 0,
+          "error_rate": 0
+        },
+        "GET /tickets?status": {
+          "requests": 253,
+          "throughput_rps": 1.4,
+          "p50_ms": 44.8,
+          "p90_ms": 68.2,
+          "p95_ms": 96,
+          "p99_ms": 194.9,
+          "max_ms": 367.5,
+          "status_2xx": 253,
+          "status_409_expected_conflict": 0,
+          "status_429_rate_limited": 0,
+          "status_other_4xx": 0,
+          "status_5xx": 0,
+          "network_or_timeout": 0,
+          "error_rate": 0
+        },
+        "POST /tickets": {
+          "requests": 797,
+          "throughput_rps": 4.4,
+          "p50_ms": 51,
+          "p90_ms": 80.1,
+          "p95_ms": 93.9,
+          "p99_ms": 165.6,
+          "max_ms": 1291.3,
+          "status_2xx": 797,
+          "status_409_expected_conflict": 0,
+          "status_429_rate_limited": 0,
+          "status_other_4xx": 0,
+          "status_5xx": 0,
+          "network_or_timeout": 0,
+          "error_rate": 0
+        },
+        "POST /tickets/{id}/transition": {
+          "requests": 110,
+          "throughput_rps": 0.6,
+          "p50_ms": 42.4,
+          "p90_ms": 67.8,
+          "p95_ms": 80,
+          "p99_ms": 117.1,
+          "max_ms": 118.9,
+          "status_2xx": 110,
+          "status_409_expected_conflict": 0,
+          "status_429_rate_limited": 0,
+          "status_other_4xx": 0,
+          "status_5xx": 0,
+          "network_or_timeout": 0,
+          "error_rate": 0
+        }
+      },
+      "series": [
+        {
+          "second": 0,
+          "requests": 192,
+          "p95_ms": 71.9,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 10,
+          "requests": 190,
+          "p95_ms": 73.7,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 20,
+          "requests": 179,
+          "p95_ms": 609,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 30,
+          "requests": 191,
+          "p95_ms": 72.6,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 40,
+          "requests": 184,
+          "p95_ms": 101.1,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 50,
+          "requests": 190,
+          "p95_ms": 84.5,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 60,
+          "requests": 193,
+          "p95_ms": 83,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 70,
+          "requests": 196,
+          "p95_ms": 86.3,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 80,
+          "requests": 198,
+          "p95_ms": 87.2,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 90,
+          "requests": 186,
+          "p95_ms": 99.1,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 100,
+          "requests": 186,
+          "p95_ms": 101,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 110,
+          "requests": 193,
+          "p95_ms": 75.9,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 120,
+          "requests": 193,
+          "p95_ms": 81.8,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 130,
+          "requests": 189,
+          "p95_ms": 72.6,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 140,
+          "requests": 189,
+          "p95_ms": 70.4,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 150,
+          "requests": 192,
+          "p95_ms": 73.6,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 160,
+          "requests": 187,
+          "p95_ms": 81.4,
+          "errors": 0,
+          "rate_limited": 0
+        },
+        {
+          "second": 170,
+          "requests": 189,
+          "p95_ms": 78.3,
+          "errors": 0,
+          "rate_limited": 0
+        }
+      ],
+      "resources": {
+        "samples": 90,
+        "php_cpu_avg_pct_of_one_core": 60.1,
+        "php_cpu_max_pct_of_one_core": 119.9,
+        "php_memory_avg_mb": 212.4,
+        "php_memory_max_mb": 257.6
+      },
+      "tickets_created": 883
+    }
+  ]
+}

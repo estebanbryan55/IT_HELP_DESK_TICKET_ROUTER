@@ -1,0 +1,4 @@
+Environment envB-fix3-storm  http://127.0.0.1:8026/api/v1  2026-12-01T17:16:05.988Z
+model     VUs  req   rps   p50    p95    p99    max     2xx  409  429  5xx  net  err%   cpu%avg  memMBmax
+peak       20  3184  17.7   53.5  133.4  697.4 10566.7   3181    0    0    3    0   0.09     73.7     280.8
+health after: HTTP 200 {"database":"ok","cache":"ok","scheduler":"ok","notifications":"ok"}
