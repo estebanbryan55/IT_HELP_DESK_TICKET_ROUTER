@@ -1,7 +1,0 @@
-Environment envB-after  http://127.0.0.1:8026/api/v1  2026-12-01T16:46:00.275Z
-model     VUs  req   rps   p50    p95    p99    max     2xx  409  429  5xx  net  err%   cpu%avg  memMBmax
-baseline    1    29     1   40.1   55.4   56.8    56.8     29    0    0    0    0   0.00        3       299
-ordinary   10   438   2.4   46.1     67  115.7   740.3    435    0    0    3    0   0.68     11.4     393.2
-peak       20  3416    19   47.7   86.7  118.2   446.9   3301    0    0  115    0   3.37     66.6     398.7
-spike      20  2688  59.7   85.4 1187.6 1636.3  1769.9   1937    0    0  751    0  27.94    270.9       402
-health after: HTTP 200 {"database":"ok","cache":"ok","scheduler":"ok","notifications":"ok"}

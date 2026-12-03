@@ -1,0 +1,69 @@
+# Week 17 OpenAPI check   2026-12-02T09:05:36+08:00
+# python tools/openapi-check.py --base http://127.0.0.1:8017/api/v1   (fresh seed)
+
+## 1. Lint
+openapi 3.1.0, 19 paths, 20 operations, 33 distinct $refs, 22 schemas; problems: 0
+
+## 2. Route coverage (php artisan route:list --path=api --json)
+Laravel routes: 20, documented operations: 20
+undocumented routes: none
+documented but not implemented: none
+
+## 3. Live contract tests against http://127.0.0.1:8017/api/v1
+operation                                      case                       HTTP  documented  schema
+POST /auth/login                               valid (student)             200  yes         valid
+POST /auth/login                               valid (employee)            200  yes         valid
+POST /auth/login                               valid (agent.network)       200  yes         valid
+POST /auth/login                               valid (supervisor)          200  yes         valid
+POST /auth/login                               wrong password              401  yes         valid
+POST /auth/login                               invalid body                422  yes         valid
+GET /health                                    ready                       200  yes         valid
+GET /health/live                               alive                       200  yes         valid
+GET /auth/me                                   signed in                   200  yes         valid
+GET /auth/me                                   forged token                401  yes         valid
+POST /tickets                                  created                     201  yes         valid
+POST /tickets                                  idempotent replay           200  yes         valid
+POST /tickets                                  key reused, other body      409  yes         valid
+POST /tickets                                  invalid                     422  yes         valid
+POST /tickets                                  agent forbidden             403  yes         valid
+GET /tickets                                   own list                    200  yes         valid
+GET /tickets                                   search q                    200  yes         valid
+GET /tickets                                   bad status                  422  yes         valid
+GET /tickets/{ticket}                          owner                       200  yes         valid
+GET /tickets/{ticket}                          other requester             404  yes         valid
+POST /tickets/{ticket}/transition              start                       200  yes         valid
+POST /tickets/{ticket}/transition              resolve without note        422  yes         valid
+POST /tickets/{ticket}/transition              resolve                     200  yes         valid
+POST /tickets/{ticket}/transition              wrong state                 409  yes         valid
+POST /tickets/{ticket}/confirm                 not owner                   404  yes         valid
+POST /tickets/{ticket}/confirm                 reject without note         422  yes         valid
+POST /tickets/{ticket}/confirm                 accept                      200  yes         valid
+GET /agents                                    supervisor                  200  yes         valid
+GET /agents                                    requester                   403  yes         valid
+POST /tickets/{ticket}/assign                  closed ticket               409  yes         valid
+POST /tickets/{ticket}/assign                  reassign                    200  yes         valid
+POST /tickets/{ticket}/assign                  unknown agent               422  yes         valid
+GET /ops/metrics                               supervisor                  200  yes         valid
+GET /ops/metrics                               agent                       403  yes         valid
+POST /ops/jobs/{job}                           sla-scan                    200  yes         valid
+POST /ops/jobs/{job}                           daily-summary               200  yes         valid
+POST /ops/jobs/{job}                           unknown job                 404  yes         valid
+GET /ops/jobs                                  supervisor                  200  yes         valid
+GET /ops/summary                               latest                      200  yes         valid
+GET /ops/notifications                         all                         200  yes         valid
+GET /ops/notifications                         bad status                  422  yes         valid
+POST /ops/notifications/{message}/retry        not dead letter             409  yes         valid
+POST /ops/notifications/{message}/dismiss      short note                  422  yes         valid
+POST /ops/notifications/{message}/dismiss      not dead letter             409  yes         valid
+POST /ops/notifications/{message}/retry        missing                     404  yes         valid
+POST /integrations/email-gateway/tickets       signed                      201  yes         valid
+POST /integrations/email-gateway/tickets       tampered                    401  yes         valid
+POST /integrations/email-gateway/tickets       unregistered sender         422  yes         valid
+POST /auth/logout                              sign out                    200  yes         valid
+GET /auth/me                                   after logout                401  yes         valid
+
+50 requests, 20/20 operations exercised, 50 conform
+operations not exercised: none
+
+## Result
+PASSED: spec is well-formed, matches every route, and every observed response conforms.

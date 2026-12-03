@@ -1,1 +1,0 @@
-{"data":[{"id":1,"job":"sla-scan","trigger":"perf-test","status":"ok","stats":{"scanned":1926,"warnings":0,"breaches":200,"reassigned":0,"needs_triage":0,"deferred":1501},"duration_ms":4107,"finished_at":"2026-12-01T17:24:48+00:00"}]}

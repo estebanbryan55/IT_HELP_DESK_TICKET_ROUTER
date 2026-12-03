@@ -1,4 +1,4 @@
-# Week 16 Rollback and Recovery Plan (Topic 5)
+# Rollback and Recovery Plan (from Week 16, part of the Week 17 handover)
 
 ## 1. Rollback triggers (decided before the release)
 

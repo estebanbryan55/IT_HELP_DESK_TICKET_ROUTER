@@ -1,1 +1,0 @@
-sla-scan ok in 1319 ms {"scanned":1964,"warnings":0,"breaches":0,"reassigned":0,"needs_triage":0}

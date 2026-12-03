@@ -24,7 +24,11 @@ class IntegrationTicketController extends Controller
 
         // Unknown senders are not auto-registered; the gateway routes them to manual review.
         if (! $requester) {
-            return response()->json(['message' => 'Requester is not registered.'], 422);
+            // Week 17 DOC-W17-01: same shape as every other 422 (message + errors per field),
+            // found by the OpenAPI contract check.
+            return response()->json(['message' => 'Requester is not registered.', 'errors' => [
+                'requester_email' => ['Requester is not registered.'],
+            ]], 422);
         }
 
         $ticket = $router->open($requester, $request->safe()->except('requester_email'), 'email_gateway');

@@ -1,2 +1,0 @@
-[envB-fix4-storm] health before: 200 {"database":"ok","cache":"ok","scheduler":"stale","notifications":"ok"}
-[envB-fix4-storm] peak: 20 VUs, 20s warm-up + 180s

@@ -1,5 +1,0 @@
-[A] health before: 200 {"database":"ok","cache":"ok","scheduler":"stale","notifications":"ok"}
-[A] baseline: 1 VUs, 5s warm-up + 30s
-[A] ordinary: 10 VUs, 20s warm-up + 180s
-[A] peak: 20 VUs, 20s warm-up + 180s
-[A] spike: 20 VUs, 0s warm-up + 45s

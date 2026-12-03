@@ -1,0 +1,32 @@
+=== Week 17 failure injection: Week 17 regression
+Date: 2026-12-02T09:10:17+08:00   PHP: 8.4.14
+
+--- F1 Database unavailable (instance :8047, DB_DATABASE=missing file)
+> GET /api/v1/health   (readiness: must be 503 degraded)
+HTTP/1.1 503 Service Unavailable
+Retry-After: 30
+X-Correlation-Id: 806c845b-ff0d-4dd8-abf4-e88a08eadf31
+body: {"status":"degraded","release":"2026.12.01-w17","checks":{"database":"unavailable","cache":"unavailable"},"warnings":[],"duration_ms":65} 
+> GET /api/v1/health/live   (liveness: must stay 200, Week 16)
+HTTP/1.1 200 OK
+X-Correlation-Id: 3b1c1bfd-0335-47c8-94a4-cfae1903a848
+body: {"status":"alive"} 
+> POST /api/v1/auth/login
+HTTP/1.1 503 Service Unavailable
+Retry-After: 30
+X-Correlation-Id: 30676542-4bd4-4536-939c-313a742c4748
+body: {"message":"The help desk service is temporarily unavailable. Please try again shortly.","correlation_id":"30676542-4bd4-4536-939c-313a742c4748"} 
+
+--- F2 Recovery check on the healthy instance (:8017)
+> GET /api/v1/health
+HTTP/1.1 200 OK
+X-Correlation-Id: 9955838f-0b28-4aa0-9d06-3d5776165ba2
+body: {"status":"ok","release":"2026.12.01-w17","checks":{"database":"ok","cache":"ok","scheduler":"stale","notifications":"ok"},"warnings":["no automation job finished recently"],"duration_ms":16} 
+> POST /api/v1/auth/login
+HTTP 200 (token body omitted from evidence)
+
+--- F3 Gateway dependency timeout (stub on :8048 answers after 35 s)
+Help desk API unreachable after 3 attempts (timeout). Message kept for manual retry.
+exit code: 1   elapsed: 11 s
+
+=== end

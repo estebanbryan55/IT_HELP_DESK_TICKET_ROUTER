@@ -107,7 +107,9 @@ class IntegrationSignatureTest extends TestCase
 
     public function test_unregistered_requester_is_not_auto_created(): void
     {
-        $this->send($this->body(['requester_email' => 'stranger@example.test']))->assertStatus(422);
+        // Week 17 DOC-W17-01: documented validation shape (message + errors).
+        $this->send($this->body(['requester_email' => 'stranger@example.test']))->assertStatus(422)
+            ->assertJsonValidationErrors('requester_email');
         $this->assertDatabaseMissing('users', ['email' => 'stranger@example.test']);
     }
 

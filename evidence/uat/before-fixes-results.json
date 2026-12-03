@@ -1,0 +1,129 @@
+{
+  "label": "before-fixes",
+  "release": "2026.12.01-w17",
+  "at": "2026-12-02T00:44:08.236Z",
+  "passed": 10,
+  "total": 12,
+  "results": [
+    {
+      "id": "UAT-01",
+      "title": "Submit a valid ticket and see its reference",
+      "role": "Requester",
+      "criterion": "AC-1, AC-3",
+      "status": "Pass",
+      "actual": "HD-2026-000034 created, assigned to Ari Accounts; visible in My tickets: true; 6 interactions",
+      "interactions": 6,
+      "seconds": 13.4
+    },
+    {
+      "id": "UAT-02",
+      "title": "Get clear messages for missing fields; nothing is sent",
+      "role": "Requester",
+      "criterion": "AC-2",
+      "status": "Pass",
+      "actual": "messages shown: 3/3 (Choose a category; Subject must be at least 5 characters; Description must be at least 10 characters); tickets before/after: 34/34",
+      "interactions": 3,
+      "seconds": 12.6
+    },
+    {
+      "id": "UAT-03",
+      "title": "Agent starts work and resolves with a note",
+      "role": "Agent",
+      "criterion": "AC-4",
+      "status": "Pass",
+      "actual": "status resolved, note \"Cleared the LMS cache and re-linked the gradebook.\", 5 interactions",
+      "interactions": 5,
+      "seconds": 16.7
+    },
+    {
+      "id": "UAT-04",
+      "title": "Requester confirms the fix and the ticket closes",
+      "role": "Requester",
+      "criterion": "AC-4",
+      "status": "Pass",
+      "actual": "both buttons offered: true; status closed; history: open → assigned → in_progress → resolved → closed",
+      "interactions": 2,
+      "seconds": 9.9
+    },
+    {
+      "id": "UAT-05",
+      "title": "Requester says \"Not fixed\" and the agent is told",
+      "role": "Requester",
+      "criterion": "AC-5",
+      "status": "Pass",
+      "actual": "status in_progress; ticket.reopened queued for agent: true",
+      "interactions": 4,
+      "seconds": 13.3
+    },
+    {
+      "id": "UAT-06",
+      "title": "Supervisor reassigns a ticket to another agent",
+      "role": "Supervisor",
+      "criterion": "AC-3",
+      "status": "Pass",
+      "actual": "now assigned to Nico Network; previous agent gets HTTP 404",
+      "interactions": 3,
+      "seconds": 15.8
+    },
+    {
+      "id": "UAT-07",
+      "title": "Supervisor finds an older ticket by reference",
+      "role": "Supervisor",
+      "criterion": "AC-6",
+      "status": "Fail",
+      "actual": "HD-2026-000003 NOT found (scrolled to the end of the list); 34 tickets exist, list shows the newest 20 only unless paged; 12 s",
+      "interactions": 0,
+      "seconds": 14.8
+    },
+    {
+      "id": "UAT-08",
+      "title": "Overdue ticket is marked Escalated on list and page",
+      "role": "Supervisor",
+      "criterion": "AC-7",
+      "status": "Fail",
+      "actual": "Could not complete: Not found on screen: Wi-Fi drops in Library 2F",
+      "interactions": 1,
+      "seconds": 15
+    },
+    {
+      "id": "UAT-09",
+      "title": "Supervisor retries a failed notification",
+      "role": "Supervisor",
+      "criterion": "AC-8",
+      "status": "Pass",
+      "actual": "dead letter listed: true; after Retry: pending (manual retry by user #6)",
+      "interactions": 2,
+      "seconds": 13
+    },
+    {
+      "id": "UAT-10",
+      "title": "Requester and agent cannot open tickets that are not theirs",
+      "role": "Requester / Agent",
+      "criterion": "AC-9",
+      "status": "Pass",
+      "actual": "student HTTP 404, other agent HTTP 404, details leaked: false, shown in agent list: false",
+      "interactions": 0,
+      "seconds": 16
+    },
+    {
+      "id": "UAT-11",
+      "title": "Outage shows a safe message; Try again recovers",
+      "role": "Requester",
+      "criterion": "AC-10",
+      "status": "Pass",
+      "actual": "safe message: true; reference shown: true; recovered without new sign-in: true",
+      "interactions": 2,
+      "seconds": 19.3
+    },
+    {
+      "id": "UAT-12",
+      "title": "Submit a ticket at 375 px width",
+      "role": "Requester",
+      "criterion": "AC-11",
+      "status": "Pass",
+      "actual": "ticket created: true; horizontal overflow: false",
+      "interactions": 6,
+      "seconds": 27.3
+    }
+  ]
+}

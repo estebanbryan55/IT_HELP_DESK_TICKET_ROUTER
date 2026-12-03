@@ -1,0 +1,889 @@
+openapi: 3.1.0
+info:
+  title: IT Help Desk Ticket Router API
+  version: 2026.12.01-w17
+  summary: Ticket submission, rule-based routing, SLA escalation and notification handling for one help desk office.
+  description: |
+    Backend API of PFEBSIT 002 Project 16 (Weeks 13–18). Coursework prototype with
+    fictional data only; **not a production service**.
+
+    **Conventions**
+    * All requests and responses are JSON (`Accept: application/json`).
+    * Every response carries `X-Correlation-Id` (quote it when reporting a problem)
+      and `Server-Timing` (`app;dur=…, db;dur=…`). A client may send its own
+      `X-Correlation-Id` (8–64 characters `[A-Za-z0-9-]`).
+    * Errors use one shape (`Error`). Validation errors add `errors` per field.
+    * A ticket the caller may not see answers **404 exactly like a missing one**
+      (no existence disclosure, Week 15 DEF-01).
+    * A request that is valid but not allowed in the ticket's current state answers
+      **409** with a reason (Week 15 DEF-03).
+    * A database outage answers **503** with `Retry-After` and a `correlation_id`.
+    * Plain HTTP is rejected (`426`) when `REQUIRE_HTTPS=true` (all non-local environments).
+
+    **Roles:** `requester` (students and employees), `agent`, `supervisor`. Token
+    abilities follow the role (least privilege).
+  contact:
+    name: Help desk application maintainer (role)
+  license:
+    name: Coursework – all rights reserved
+servers:
+  - url: https://helpdesk-api.example.test/api/v1
+    description: Pilot / production target (HTTPS required)
+  - url: http://127.0.0.1:8017/api/v1
+    description: Week 17 lab (local only, REQUIRE_HTTPS=false)
+tags:
+  - name: Health
+    description: Liveness and readiness probes for monitors and load balancers
+  - name: Auth
+  - name: Tickets
+    description: Submission, routing, work, confirmation
+  - name: Operations
+    description: Supervisor-only monitoring and manual handling (Week 16)
+  - name: Integration
+    description: Machine-to-machine (signed email gateway)
+security:
+  - bearerAuth: []
+
+paths:
+  /health/live:
+    get:
+      tags: [Health]
+      operationId: getLiveness
+      summary: Liveness – the process answers (no dependencies touched)
+      security: []
+      responses:
+        '200':
+          description: Process is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: alive }
+
+  /health:
+    get:
+      tags: [Health]
+      operationId: getReadiness
+      summary: Readiness – critical dependencies and operator warnings
+      description: |
+        `database` and `cache` are critical (503 when unavailable). `scheduler` and
+        `notifications` only add `warnings`; they never take an instance out of rotation.
+      security: []
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: Degraded (a critical dependency is unavailable)
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Exchange email and password for an expiring bearer token
+      description: Rate limited to 5 attempts per minute per email+IP and 20 per IP. Wrong password and unknown email give the same answer.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 120 }
+                password: { type: string, maxLength: 128, writeOnly: true }
+            example: { email: student@example.test, password: '<lab password>' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, token_type, expires_at, user]
+                properties:
+                  token: { type: string, description: 'Sanctum token, prefix hdr_. Keep in memory only.' }
+                  token_type: { type: string, const: Bearer }
+                  expires_at: { type: string, format: date-time }
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: The signed-in user
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke the current token
+      responses:
+        '200':
+          description: Signed out
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /tickets:
+    get:
+      tags: [Tickets]
+      operationId: listTickets
+      summary: List tickets visible to the caller (newest first, 20 per page)
+      description: |
+        Row-level scope: requesters see their own tickets, agents the tickets assigned
+        to them, supervisors all tickets. `q` searches inside that scope only (Week 17).
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/TicketStatus' }
+        - name: q
+          in: query
+          description: Reference prefix (e.g. `HD-2026-000003`) or part of the subject. `%` and `_` match literally.
+          schema: { type: string, maxLength: 60 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        '200':
+          description: One page of tickets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta, links]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TicketSummary' }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+                  links: { type: object }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [Tickets]
+      operationId: createTicket
+      summary: Submit a ticket (requester only); routed automatically
+      description: |
+        The ticket is assigned in the same request to the least-loaded active agent
+        specialised in the category (or any active agent), and a notification is
+        queued in the same transaction. Send one `Idempotency-Key` per form: a retry
+        with the same key and body returns the first ticket (200,
+        `Idempotent-Replayed: true`); the same key with a different body is 409.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, pattern: '^[A-Za-z0-9_\-]{8,64}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewTicket' }
+            example:
+              category: network
+              priority: high
+              subject: Wi-Fi drops in Library 2F
+              description: Connection drops every few minutes on the second floor of the library.
+      responses:
+        '201':
+          description: Created and routed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '200':
+          description: Idempotent replay of an earlier identical submission
+          headers:
+            Idempotent-Replayed: { schema: { type: string, const: 'true' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /tickets/{ticket}:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    get:
+      tags: [Tickets]
+      operationId: getTicket
+      summary: Ticket detail with history
+      description: Protected fields are decrypted only for the requester and the assigned agent/supervisor; others get a masked contact number and no access note.
+      responses:
+        '200':
+          description: Ticket
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tickets/{ticket}/transition:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    post:
+      tags: [Tickets]
+      operationId: transitionTicket
+      summary: Agent/supervisor moves the ticket to in_progress or resolved
+      description: 'Allowed: assigned → in_progress | resolved; in_progress → resolved. A note is required when resolving.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [in_progress, resolved] }
+                note: { type: [string, 'null'], maxLength: 500, description: Required when status is resolved }
+      responses:
+        '200':
+          description: Updated ticket
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /tickets/{ticket}/assign:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    post:
+      tags: [Tickets]
+      operationId: assignTicket
+      summary: Supervisor reassigns the ticket to an active agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agent_id]
+              properties:
+                agent_id: { type: integer }
+                note: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: Updated ticket
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /tickets/{ticket}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    post:
+      tags: [Tickets]
+      operationId: confirmTicket
+      summary: Requester accepts (closed) or rejects (back to in_progress) a resolved ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accepted]
+              properties:
+                accepted: { type: boolean }
+                note: { type: [string, 'null'], maxLength: 500, description: Required when accepted is false }
+      responses:
+        '200':
+          description: Updated ticket
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /agents:
+    get:
+      tags: [Tickets]
+      operationId: listAgents
+      summary: Active agents for reassignment (supervisor only)
+      responses:
+        '200':
+          description: Agents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name]
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        specialization: { oneOf: [{ $ref: '#/components/schemas/TicketCategory' }, { type: 'null' }] }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /ops/metrics:
+    get:
+      tags: [Operations]
+      operationId: getOpsMetrics
+      summary: Request metrics (last METRICS_WINDOW_MINUTES), ticket and notification counts, alerts
+      responses:
+        '200':
+          description: Metrics
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OpsMetrics' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /ops/jobs:
+    get:
+      tags: [Operations]
+      operationId: listJobRuns
+      summary: Latest 20 automation job runs
+      responses:
+        '200':
+          description: Job runs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/JobRun' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /ops/jobs/{job}:
+    post:
+      tags: [Operations]
+      operationId: runJob
+      summary: Run one automation job now (manual trigger)
+      parameters:
+        - name: job
+          in: path
+          required: true
+          schema: { type: string, enum: [sla-scan, dispatch-notifications, daily-summary] }
+      responses:
+        '200':
+          description: Job finished
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/JobRun' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500':
+          description: The job ran and failed (details in the protected log)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/JobRun' }
+
+  /ops/notifications:
+    get:
+      tags: [Operations]
+      operationId: listNotifications
+      summary: Latest 50 outbox messages, optionally by status
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/NotificationStatus' }
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /ops/notifications/{message}/retry:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    post:
+      tags: [Operations]
+      operationId: retryNotification
+      summary: Give a dead-lettered notification a fresh retry budget
+      responses:
+        '200':
+          description: Requeued (status pending)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /ops/notifications/{message}/dismiss:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    post:
+      tags: [Operations]
+      operationId: dismissNotification
+      summary: Close a dead letter with a resolution note (e.g. requester informed by phone)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: { type: string, minLength: 5, maxLength: 200 }
+      responses:
+        '200':
+          description: Dismissed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /ops/summary:
+    get:
+      tags: [Operations]
+      operationId: getLatestSummary
+      summary: Latest daily support summary (counts only)
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Summary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /integrations/email-gateway/tickets:
+    post:
+      tags: [Integration]
+      operationId: createTicketFromGateway
+      summary: Signed ticket from the email gateway (registered requesters only)
+      description: |
+        HMAC-SHA256 over `"{X-Timestamp}.{X-Nonce}.{raw body}"` with the shared key
+        named by `X-Key-Id` (two keys may be active for rotation). Timestamps older or
+        newer than `INTEGRATION_SIGNATURE_TOLERANCE` (300 s) and reused nonces are
+        rejected. All authentication failures share one generic 401.
+      security:
+        - gatewayHmac: []
+      parameters:
+        - { name: X-Key-Id, in: header, required: true, schema: { type: string } }
+        - { name: X-Timestamp, in: header, required: true, schema: { type: integer, description: Unix seconds } }
+        - { name: X-Nonce, in: header, required: true, schema: { type: string, minLength: 16, maxLength: 64 } }
+        - { name: X-Signature, in: header, required: true, schema: { type: string, pattern: '^[0-9a-f]{64}$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requester_email, category, subject, description]
+              properties:
+                requester_email: { type: string, format: email, maxLength: 120 }
+                category: { $ref: '#/components/schemas/TicketCategory' }
+                subject: { type: string, minLength: 5, maxLength: 120 }
+                description: { type: string, minLength: 10, maxLength: 2000 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reference, status]
+                properties:
+                  reference: { type: string, pattern: '^HD-\d{4}-\d{6}$' }
+                  status: { $ref: '#/components/schemas/TicketStatus' }
+        '401':
+          description: Message authentication failed (unknown key, bad or stale signature)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Duplicate message (nonce already used)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Sanctum token from POST /auth/login (expires after API_TOKEN_TTL_MINUTES, default 60).
+    gatewayHmac:
+      type: apiKey
+      in: header
+      name: X-Signature
+      description: HMAC-SHA256 message signature; see the operation description.
+
+  headers:
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema: { type: integer }
+
+  parameters:
+    TicketId:
+      name: ticket
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    MessageId:
+      name: message
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    Unauthenticated:
+      description: Missing, invalid, expired or revoked token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InvalidCredentials:
+      description: Wrong email or password (same answer for both)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Invalid credentials. }
+    Forbidden:
+      description: The role may not perform this action
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: You are not permitted to perform this action. }
+    NotFound:
+      description: Missing, or not visible to the caller (indistinguishable by design)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Resource not found. }
+    Conflict:
+      description: Not allowed in the current state (or idempotency key reused with a different body)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Only a resolved ticket can be confirmed. }
+    ValidationError:
+      description: Invalid input
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ValidationError' }
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServiceUnavailable:
+      description: A dependency (database) is temporarily unavailable
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        correlation_id: { type: string, description: Present on 5xx responses }
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+    Role:
+      type: string
+      enum: [requester, agent, supervisor]
+    User:
+      type: object
+      required: [id, name, role]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+    TicketCategory:
+      type: string
+      enum: [hardware, software, network, account, other]
+      description: 'SLA (normal priority): network/account 8 h, hardware/software 24 h, other 48 h'
+    TicketPriority:
+      type: string
+      enum: [low, normal, high, urgent]
+      description: 'SLA multiplier: low ×2, normal ×1, high ×0.5, urgent ×0.25'
+    TicketStatus:
+      type: string
+      enum: [open, assigned, in_progress, resolved, closed]
+    NewTicket:
+      type: object
+      required: [category, subject, description]
+      properties:
+        category: { $ref: '#/components/schemas/TicketCategory' }
+        priority: { $ref: '#/components/schemas/TicketPriority' }
+        subject: { type: string, minLength: 5, maxLength: 120 }
+        description: { type: string, minLength: 10, maxLength: 2000, description: Do not include passwords. }
+        asset_tag: { type: [string, 'null'], pattern: '^[A-Z0-9\-]{3,30}$' }
+        contact_number: { type: [string, 'null'], pattern: '^\+?[0-9 \-]{7,20}$', description: Stored encrypted }
+        access_note: { type: [string, 'null'], maxLength: 300, description: Stored encrypted }
+    PersonRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    TicketSummary:
+      type: object
+      required: [id, reference, category, priority, status, source, subject, is_overdue, escalated, created_at]
+      properties:
+        id: { type: integer }
+        reference: { type: string, pattern: '^HD-\d{4}-\d{6}$' }
+        category: { $ref: '#/components/schemas/TicketCategory' }
+        priority: { $ref: '#/components/schemas/TicketPriority' }
+        status: { $ref: '#/components/schemas/TicketStatus' }
+        source: { type: string, enum: [web, email_gateway] }
+        subject: { type: string }
+        asset_tag: { type: [string, 'null'] }
+        resolution_note: { type: [string, 'null'] }
+        requester: { $ref: '#/components/schemas/PersonRef' }
+        agent: { oneOf: [{ $ref: '#/components/schemas/PersonRef' }, { type: 'null' }] }
+        sla_due_at: { type: [string, 'null'], format: date-time }
+        is_overdue: { type: boolean }
+        escalated: { type: boolean, description: Open ticket whose SLA breach was escalated by the SLA monitor (Week 16) }
+        resolved_at: { type: [string, 'null'], format: date-time }
+        closed_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+    TicketEvent:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [created, assigned, status_changed, sla_warning, sla_breached, needs_triage] }
+        from_status: { type: [string, 'null'] }
+        to_status: { type: [string, 'null'] }
+        note: { type: [string, 'null'], description: Internal routing and SLA notes are null for requesters }
+        created_at: { type: [string, 'null'], format: date-time }
+    TicketDetail:
+      allOf:
+        - $ref: '#/components/schemas/TicketSummary'
+        - type: object
+          required: [description, events]
+          properties:
+            description: { type: string }
+            contact_number: { type: [string, 'null'], description: Masked (e.g. ********101) unless the caller may see protected fields }
+            access_note: { type: [string, 'null'], description: Only for the requester and the assigned agent/supervisor }
+            events:
+              type: array
+              items: { $ref: '#/components/schemas/TicketEvent' }
+    TicketEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/TicketDetail' }
+    PageMeta:
+      type: object
+      required: [current_page, last_page, per_page, total]
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        from: { type: [integer, 'null'] }
+        to: { type: [integer, 'null'] }
+    Health:
+      type: object
+      required: [status, release, checks, warnings, duration_ms]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        release: { type: string, examples: ['2026.12.01-w17'] }
+        checks:
+          type: object
+          properties:
+            database: { type: string, enum: [ok, unavailable] }
+            cache: { type: string, enum: [ok, unavailable] }
+            scheduler: { type: string, enum: [ok, stale, unknown] }
+            notifications: { type: string, enum: [ok, attention] }
+        warnings:
+          type: array
+          items: { type: string }
+        duration_ms: { type: integer }
+    HttpStats:
+      type: object
+      required: [count, throughput_rpm, server_error_rate]
+      properties:
+        count: { type: integer }
+        throughput_rpm: { type: number }
+        p50_ms: { type: [number, 'null'] }
+        p95_ms: { type: [number, 'null'] }
+        p99_ms: { type: [number, 'null'] }
+        max_ms: { type: [number, 'null'] }
+        server_error_rate: { type: number }
+        status_classes: { type: object, additionalProperties: { type: integer } }
+        avg_db_queries: { type: [number, 'null'] }
+    OpsMetrics:
+      type: object
+      required: [generated_at, http, tickets, notifications, alerts]
+      properties:
+        generated_at: { type: string, format: date-time }
+        http:
+          allOf:
+            - $ref: '#/components/schemas/HttpStats'
+            - type: object
+              required: [window_minutes, complete, routes]
+              properties:
+                window_minutes: { type: integer }
+                complete: { type: boolean, description: false if perf.log could not be read completely }
+                routes: { type: object, additionalProperties: { $ref: '#/components/schemas/HttpStats' } }
+        tickets:
+          type: object
+          required: [open, breached_open, unassigned_open]
+          properties:
+            open: { type: integer }
+            breached_open: { type: integer }
+            unassigned_open: { type: integer }
+        notifications:
+          type: object
+          description: Count per NotificationStatus
+          additionalProperties: { type: integer }
+        alerts:
+          type: array
+          items: { type: string }
+    JobRun:
+      type: object
+      required: [id, job, status, duration_ms]
+      properties:
+        id: { type: integer }
+        job: { type: string, enum: [sla-scan, dispatch-notifications, daily-summary] }
+        trigger: { type: string, examples: [scheduled, manual] }
+        status: { type: string, enum: [ok, failed] }
+        stats: { type: object, additionalProperties: true }
+        duration_ms: { type: integer }
+        finished_at: { type: [string, 'null'], format: date-time }
+    NotificationStatus:
+      type: string
+      enum: [pending, retrying, sending, sent, dead_letter, dismissed]
+    Notification:
+      type: object
+      required: [id, event, status, attempts]
+      properties:
+        id: { type: integer }
+        event: { type: string, examples: [ticket.assigned, sla.breach] }
+        ticket: { type: [string, 'null'], description: Ticket reference }
+        recipient: { type: [string, 'null'], description: Recipient display name (no address) }
+        status: { $ref: '#/components/schemas/NotificationStatus' }
+        attempts: { type: integer }
+        last_error_code: { type: [string, 'null'] }
+        dead_letter_reason: { type: [string, 'null'], enum: [permanent_rejection, retries_exhausted, null] }
+        resolution_note: { type: [string, 'null'] }
+        next_attempt_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: [string, 'null'], format: date-time }
+    Summary:
+      type: object
+      required: [id, date, trigger, data, created_at]
+      properties:
+        id: { type: integer }
+        date: { type: string, format: date }
+        trigger: { type: string }
+        data:
+          type: object
+          required: [totals]
+          properties:
+            totals:
+              type: object
+              properties:
+                all: { type: integer }
+                open: { type: integer }
+                submitted_today: { type: integer }
+                closed_today: { type: integer }
+                breached_open: { type: integer }
+                unassigned_open: { type: integer }
+          additionalProperties: true
+        created_at: { type: string, format: date-time }

@@ -32,6 +32,8 @@ class TicketController extends Controller
         $filters = $request->validate([
             'status' => ['nullable', Rule::enum(TicketStatus::class)],
             'page' => ['nullable', 'integer', 'min:1'],
+            // Week 17 UAT-F02: find a ticket by reference (prefix) or subject (contains).
+            'q' => ['nullable', 'string', 'max:60'],
         ]);
         $user = $request->user();
 
@@ -45,6 +47,15 @@ class TicketController extends Controller
 
         if (isset($filters['status'])) {
             $query->where('status', $filters['status']);
+        }
+
+        // The search runs inside the role scope above, so it can never widen what a user sees.
+        if (filled($filters['q'] ?? null)) {
+            $term = addcslashes(trim($filters['q']), '\%_');
+            // User input is a bound parameter; % and _ are escaped so they match literally.
+            $query->where(fn ($q) => $q
+                ->whereRaw("reference like ? escape '\\'", [strtoupper($term).'%'])
+                ->orWhereRaw("subject like ? escape '\\'", ['%'.$term.'%']));
         }
 
         return TicketResource::collection($query->paginate(20));

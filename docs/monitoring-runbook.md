@@ -1,4 +1,4 @@
-# Week 16 Monitoring and Alert Runbook (Topic 3)
+# Monitoring and Alert Runbook (from Week 16, part of the Week 17 handover)
 
 Every signal below has an owner and a first action. A signal that nobody acts on is not monitoring.
 

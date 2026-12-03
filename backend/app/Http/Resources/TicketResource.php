@@ -46,7 +46,7 @@ class TicketResource extends JsonResource
                 'from_status' => $e->from_status,
                 'to_status' => $e->to_status,
                 // Internal routing notes are hidden from requesters.
-                'note' => $user?->isRole(Role::Requester) && $e->action === 'assigned' ? null : $e->note,
+                'note' => $user?->isRole(Role::Requester) && in_array($e->action, ['assigned', 'sla_breached', 'sla_warning'], true) ? null : $e->note,
                 'created_at' => $e->created_at?->toIso8601String(),
             ])),
         ];

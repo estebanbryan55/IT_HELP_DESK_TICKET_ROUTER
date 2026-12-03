@@ -178,8 +178,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
           final actions = _actions(t);
           return LayoutBuilder(builder: (context, c) {
             final wide = c.maxWidth >= 900;
-            final main = _MainPanel(ticket: t, actions: actions, busy: _busy);
-            final history = _HistoryPanel(events: t.events);
+            final main = _MainPanel(ticket: t, actions: actions, busy: _busy, staff: !widget.session.user!.isRequester);
+            final history = _HistoryPanel(events: t.events, staff: !widget.session.user!.isRequester);
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Center(
@@ -203,11 +203,12 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
 }
 
 class _MainPanel extends StatelessWidget {
-  const _MainPanel({required this.ticket, required this.actions, required this.busy});
+  const _MainPanel({required this.ticket, required this.actions, required this.busy, required this.staff});
 
   final Ticket ticket;
   final List<Widget> actions;
   final bool busy;
+  final bool staff;
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +224,15 @@ class _MainPanel extends StatelessWidget {
             Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(t.reference, style: text.labelLarge),
               StatusChip(t.status),
-              if (t.isOverdue) Chip(label: const Text('SLA overdue'), visualDensity: VisualDensity.compact),
+              // Week 17 UAT-F03: staff see that the SLA monitor escalated the ticket.
+              if (t.escalated && staff)
+                Chip(
+                  avatar: const Icon(Icons.priority_high, size: 16),
+                  label: const Text('Escalated'),
+                  visualDensity: VisualDensity.compact,
+                )
+              else if (t.isOverdue)
+                Chip(label: const Text('SLA overdue'), visualDensity: VisualDensity.compact),
             ]),
             const SizedBox(height: 8),
             Text(t.subject, style: text.titleLarge),
@@ -269,9 +278,10 @@ class _Field extends StatelessWidget {
 }
 
 class _HistoryPanel extends StatelessWidget {
-  const _HistoryPanel({required this.events});
+  const _HistoryPanel({required this.events, required this.staff});
 
   final List<TicketEvent> events;
+  final bool staff;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -286,7 +296,7 @@ class _HistoryPanel extends StatelessWidget {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.history, size: 20),
-                title: Text(e.toStatus != null ? '${labelOf(e.action)} → ${labelOf(e.toStatus!)}' : labelOf(e.action)),
+                title: Text(historyLabel(e, staff: staff)),
                 subtitle: Text([if (e.createdAt != null) _fmt(e.createdAt!), if (e.note != null) e.note!].join('\n')),
               ),
           ]),

@@ -104,3 +104,22 @@ const ticketPriorities = ['low', 'normal', 'high', 'urgent'];
 
 String labelOf(String value) =>
     value.split('_').map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}').join(' ');
+
+/// Week 17 UAT-F04: plain-language history lines ("Assigned → Assigned" and
+/// "Status Changed → In Progress" confused testers).
+/// Requesters ([staff] false) see neutral wording for internal SLA events (Week 17 CR-05).
+String historyLabel(TicketEvent e, {bool staff = true}) => switch (e.action) {
+      'created' => 'Ticket submitted',
+      'assigned' => e.fromStatus == 'open' || e.fromStatus == null ? 'Assigned to an agent' : 'Reassigned to another agent',
+      'status_changed' => switch (e.toStatus) {
+          'in_progress' when e.fromStatus == 'resolved' => 'Reopened: not fixed yet',
+          'in_progress' => 'Work started',
+          'resolved' => 'Marked resolved',
+          'closed' => 'Confirmed fixed and closed',
+          final s => 'Status changed to ${labelOf(s ?? '')}',
+        },
+      'sla_warning' => staff ? 'SLA warning' : 'Taking longer than usual',
+      'sla_breached' => staff ? 'SLA breached: escalated to supervisor' : 'Past the target time: a supervisor is following up',
+      'needs_triage' => 'Returned to the queue for triage',
+      final a => labelOf(a),
+    };

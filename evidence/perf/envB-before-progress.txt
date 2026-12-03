@@ -1,5 +1,0 @@
-[envB-before] health before: 200 {"database":"ok","cache":"ok","scheduler":"stale","notifications":"ok"}
-[envB-before] baseline: 1 VUs, 5s warm-up + 30s
-[envB-before] ordinary: 10 VUs, 20s warm-up + 180s
-[envB-before] peak: 20 VUs, 20s warm-up + 180s
-[envB-before] spike: 20 VUs, 0s warm-up + 45s
